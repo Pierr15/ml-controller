@@ -1,7 +1,7 @@
 /**
  * Membuat pemasang Windows: node build.mjs [--tanpa-pemasang]
  *
- * Perlu .NET SDK 9 dan Inno Setup 6, serta APK rilis yang sudah dibangun di folder android. Hasilnya
+ * Perlu .NET SDK 9 dan Inno Setup 6.5.2 atau lebih baru, serta APK rilis yang sudah dibangun di folder android. Hasilnya
  * dist/ML-Controller-<versi>.exe, dan isinya sebelum dibungkus ada di dist/isi. node.exe yang ikut dibungkus adalah
  * yang menjalankan skrip ini.
  */
@@ -45,7 +45,7 @@ function findInnoSetup() {
   const { LOCALAPPDATA = '', ProgramFiles = '', 'ProgramFiles(x86)': x86 = '' } = process.env;
   const found = [path.join(LOCALAPPDATA, 'Programs'), x86, ProgramFiles]
     .map((folder) => path.join(folder, 'Inno Setup 6', 'ISCC.exe')).find((file) => existsSync(file));
-  if (!found) throw new Error('Inno Setup 6 belum terpasang. Pasang dengan "winget install JRSoftware.InnoSetup"');
+  if (!found) throw new Error('Inno Setup 6 belum terpasang. Pasang versi 6.5.2 atau lebih baru dengan "winget install JRSoftware.InnoSetup"');
   return found;
 }
 
@@ -59,6 +59,8 @@ function copyLicenses(to) {
     'Outfit.txt': ['android', 'licenses', 'Outfit-OFL.txt'],
     'IBM Plex.txt': ['android', 'licenses', 'IBM-Plex-OFL.txt'],
     'Lucide.txt': ['android', 'licenses', 'lucide-ISC.txt'],
+    'Pustaka Android.txt': ['desktop', 'licenses', 'Pustaka-Android.txt'],
+    'Inno Setup.txt': ['desktop', 'licenses', 'Inno-Setup.txt'],
   };
   for (const [name, parts] of Object.entries(files)) cpSync(path.join(ROOT, ...parts), path.join(to, name));
 }

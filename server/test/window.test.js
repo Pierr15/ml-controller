@@ -131,6 +131,13 @@ test('pengaturan yang salah ditolak tanpa menghentikan server', async () => {
   await once(phone, 'open');
 });
 
+test('alamat MuMu yang datang selagi server disiapkan tidak hilang', async () => {
+  const window = new FakeWindow();
+  window.send({ tipe: 'mulai', port: await freePort(), adb: NO_MUMU, adbExe: NO_ADB });
+  window.send({ tipe: 'atur', adb: '127.0.0.1:2' });
+  await window.next((r) => r.tipe === 'mumu' && r.pesan.includes('127.0.0.1:2'));
+});
+
 test('port yang sudah dipakai dilaporkan sebelum berhenti', async () => {
   const { port } = await openWindow();
   const second = new FakeWindow();

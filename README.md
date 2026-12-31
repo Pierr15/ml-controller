@@ -2,6 +2,8 @@
 
 HP Android menjadi controller sentuh untuk Mobile Legends yang berjalan di MuMu (Windows). Satu jari di HP menjadi satu sentuhan di game. Tidak ada macro, auto-combo, atau otomatisasi.
 
+Untuk HP Android 11 ke atas, apa pun mereknya. Sejauh ini baru diuji di satu HP (Android 15), jadi kalau ada yang tidak jalan di HP-mu, tulis merek, tipe, dan versi Android-nya di [Issues](https://github.com/Pierr15/ml-controller/issues).
+
 > Proyek pribadi, tidak berafiliasi dengan Moonton, Mobile Legends: Bang Bang, atau NetEase MuMu. Baca [Batasan dan risiko](#batasan-dan-risiko) sebelum memakainya.
 
 ```
@@ -23,29 +25,32 @@ Kode sesinya baru setiap kali aplikasi dibuka, dan koneksi tanpa kode yang benar
 
 ## 2. Pasang di HP
 
-Butuh Android 11 atau lebih baru. Aplikasi HP sudah ada di dalam aplikasi PC, jadi tidak perlu diunduh terpisah.
+Aplikasi HP sudah ada di dalam aplikasi PC, jadi tidak perlu diunduh terpisah.
 
-1. Di jendela PC, buka **Pasang ke HP**, lalu ikuti langkahnya: nyalakan *USB debugging* di HP, colok kabelnya, dan izinkan PC ini.
-2. Tekan **Pasang ke HP**.
+1. Di HP, buka Settings > About phone, lalu ketuk *Build number* 7 kali. Menu *Developer options* akan muncul; nyalakan *USB debugging* di dalamnya.
+2. Buka **Pasang ke HP** di jendela PC, colok kabelnya, lalu tekan *Allow* saat HP bertanya.
+3. Tekan **Pasang ke HP**.
+
+Nama dan letak menunya berbeda di tiap merek. Yang paling cepat, ketik *build number* atau *USB debugging* di kotak pencarian Settings. Beberapa yang sering membingungkan:
+
+- **Samsung**: *Build number* ada di About phone > Software information.
+- **Xiaomi, Redmi, POCO**: yang diketuk *MIUI version* atau *OS version*, dan *Developer options* ada di Additional settings. Nyalakan juga *Install via USB*, karena sebagian tipe menolak pemasangan tanpa itu.
+- **Oppo, Realme**: *Developer options* ada di Additional settings.
 
 Kalau versi di HP sudah ketinggalan, tombol yang sama memperbaruinya. Susunan tombol tidak hilang.
 
 ## 3. Sambungkan HP
 
-**USB tethering (disarankan).** Colok kabel dulu, baru nyalakan *USB tethering* di HP. Alamatnya muncul di jendela PC.
+**Kabel USB (paling mudah).** Memakai *USB debugging* yang sudah dinyalakan saat memasang, jadi tidak perlu tethering, WiFi, atau izin Windows Firewall.
 
-- ColorOS 13: Settings > Connection & sharing > USB tethering
-- ColorOS 14 dan 15: Settings > Connection & sharing > Personal hotspot > USB tethering
-
-Matikan data seluler di HP selama tethering. Kalau tidak, Windows bisa memakai kuota HP untuk internet, termasuk untuk game di MuMu.
-
-**USB debugging.** Tanpa tethering dan tanpa izin Windows Firewall.
-
-1. Di HP, nyalakan *USB debugging* di Developer options, lalu colok kabelnya.
-2. Kalau HP bertanya *Allow USB debugging?*, izinkan.
-3. Di aplikasi HP, tekan **Kabel USB** untuk mengisi alamat **`127.0.0.1`**, lalu ketik kode sesinya.
+1. Colok kabelnya. Kalau HP bertanya *Allow USB debugging?*, izinkan.
+2. Di aplikasi HP, tekan **Kabel USB** untuk mengisi alamat **`127.0.0.1`**, lalu ketik kode sesinya.
 
 Alamat itu hanya berlaku untuk HP yang tercolok, dan selalu sama. Kalau port-nya diganti, ketik sendiri `127.0.0.1:` dan port barunya sekali, setelah itu tombol **Kabel USB** mengingatnya. Kabel yang dicabut memutus sambungan; setelah dicolok lagi, HP menyambung sendiri dalam beberapa detik. Kalau PC dan HP juga berada di WiFi yang sama, HP pindah ke WiFi selama kabelnya lepas; untuk kembali ke kabel, putuskan lalu sambungkan lagi.
+
+**USB tethering.** Pilihan lain lewat kabel, kalau *USB debugging* tidak ingin dibiarkan menyala. Colok kabelnya dulu, baru nyalakan *USB tethering*: menunya biasanya abu-abu selama kabel belum tercolok. Letaknya di pengaturan hotspot, atau cari *USB tethering* di kotak pencarian Settings. Alamatnya muncul di jendela PC.
+
+Matikan data seluler di HP selama tethering. Kalau tidak, Windows bisa memakai kuota HP untuk internet, termasuk untuk game di MuMu.
 
 **WiFi 5 GHz.** HP dan PC di jaringan yang sama. WiFi 2,4 GHz juga bisa, tetapi delay-nya sering melonjak.
 
@@ -60,13 +65,15 @@ Kalau alamat PC berubah (misalnya tethering baru dinyalakan), PC menampilkan ala
 
 ## 4. Siapkan HP dan game (sekali saja)
 
-**Di HP Oppo**, matikan gestur yang merebut sentuhan. Letak menu bisa sedikit berbeda; cari lewat kotak pencarian di Settings.
+**Di HP**, matikan gestur yang merebut sentuhan. Tidak semua HP punya semuanya, dan namanya berbeda di tiap merek; cari kata kuncinya di kotak pencarian Settings.
 
-| Pengaturan | ColorOS 13 | ColorOS 14 dan 15 |
+| Yang dimatikan | Kenapa | Kata kunci |
 |---|---|---|
-| Matikan *3-finger swipe down* dan *3-finger touch and hold* | Additional settings > Screenshot | Accessibility & convenience > Screenshot |
-| Matikan *Split screen* | Special features > Split screen | Accessibility & convenience > Split View |
-| Matikan *Smart Sidebar* | Special features | Special features |
+| Gestur tiga jari, misalnya untuk screenshot | bermain sering memakai tiga jari sekaligus, dan HP mengiranya gestur | *3 fingers*, *three-finger*, *screenshot* |
+| Gestur layar terbelah | sama, usapan beberapa jari dianggap membelah layar | *split screen* |
+| Panel samping | gagangnya di tepi layar menangkap jempol | *Smart Sidebar* (Oppo, Realme), *Edge panels* (Samsung), *sidebar* |
+
+HP yang punya mode game bisa menganggap ML Controller sebagai game. Itu tidak masalah, tetapi matikan fitur yang meredupkan layar atau mengunci sentuhan saat game dianggap tidak dimainkan.
 
 **Di Mobile Legends**, Settings > Controls:
 
@@ -100,7 +107,7 @@ Video hanya dikirim selama terlihat di HP. Suaranya tetap keluar dari PC.
 **Bilah kontrol.** Bilah di tengah atas berisi delay, ikon Layar ML, dan menu titik tiga untuk **Atur** dan **Putuskan**. Panah ganda di ujung kirinya menyembunyikan bilah itu menjadi gagang tipis di tepi kiri:
 
 - Ketuk gagangnya, atau tarik ke kanan, untuk membuka bilahnya. Sentuhan di tempat lain menutupnya lagi dan tetap sampai ke game.
-- Geser gagangnya naik atau turun kalau menutupi tombol atau gagang Smart Sidebar milik ColorOS.
+- Geser gagangnya naik atau turun kalau menutupi tombol, atau berebut tempat dengan panel samping bawaan HP.
 - Panah ke atas di bilah itu mengembalikannya ke tengah atas.
 - Gagangnya memerah kalau delay di atas 60 ms. Kalau sambungannya putus, bilahnya muncul lagi di atas sampai tersambung.
 
@@ -147,6 +154,7 @@ Buka **Periksa masalah** di jendela PC. Halaman itu memeriksa MuMu, HP, dan Wind
 | Gejala | Yang dicek |
 |---|---|
 | MuMu menolak sambungan | pastikan Pengaturan > Lainnya > *Debug ADB* memakai *Aktifkan koneksi lokal* |
+| Pemasangan ditolak HP | lihat layar HP dan tekan *Install* kalau ditanya; di Xiaomi, Redmi, dan POCO nyalakan *Install via USB* di Developer options |
 | HP: "PC tidak menjawab" | ML Controller di PC belum dibuka, HP dan PC beda jaringan, VPN di HP menyala, atau Firewall |
 | HP: "Kode sesi tidak cocok" | ML Controller di PC sudah dibuka ulang; ketik kode yang baru |
 | HP: "Versi di HP dan PC berbeda", atau aplikasinya meminta kode 6 huruf | perbarui lewat **Pasang ke HP** di PC |
@@ -159,10 +167,10 @@ Buka **Periksa masalah** di jendela PC. Halaman itu memeriksa MuMu, HP, dan Wind
 | ML menjadi patah-patah saat video menyala | video dibuat oleh CPU PC; pilih **30 fps** di Pengaturan, lalu buka lagi videonya |
 | Gambar di HP sesekali berhenti sebentar | lihat sebabnya di `adb -d logcat -s MlcVideo`: "gambar berhenti … ms". Kalau paketnya juga berjeda selama itu, penyebabnya PC, MuMu, atau sambungannya; kalau tidak, HP-nya. Layar MuMu yang memang diam lebih dari satu detik juga tercatat begini |
 | Tombol sesekali terasa telat | nyalakan **Catat keterlambatan gambar** di Pengaturan, main sebentar, lalu buka catatannya: angka telat yang besar berarti PC atau MuMu sedang berat. Kalau tidak, lihat `adb -d logcat -s MlcVideo MlcTouch`: "gambar tertahan di HP" berarti HP-nya sedang berat, dan MlcTouch mencatat tekanan yang tertahan atau diabaikan. Kalau keduanya bersih, periksa ping di dalam ML |
-| Video tersendat di WiFi | pakai USB tethering; gambar yang terlambat sengaja dibuang supaya videonya tidak makin tertinggal |
+| Video tersendat di WiFi | pakai kabel; gambar yang terlambat sengaja dibuang supaya videonya tidak makin tertinggal |
 | Semua sentuhan ditolak setelah ML Controller ditutup paksa (Task Manager, PC mati) saat jari menempel | mulai ulang MuMu; tutup lewat **Keluar** supaya ini tidak terjadi |
 | Tombol berhenti merespons setelah gestur sistem | angkat semua jari, lalu tekan lagi |
-| Delay naik turun di WiFi | pakai kabel (USB tethering atau USB debugging), atau pastikan HP memakai WiFi 5 GHz |
+| Delay naik turun di WiFi | pakai kabel, atau pastikan HP memakai WiFi 5 GHz |
 | Kartu "Kabel belum siap" tidak berubah setelah HP dicolok | HP belum mengizinkan PC ini (lihat layar HP), kabelnya hanya untuk mengisi daya, atau HP sudah tersambung lewat jalur lain; alamat baru hanya dicari selama belum ada HP yang tersambung |
 
 ## Batasan dan risiko
@@ -232,7 +240,7 @@ APK ditandatangani dengan kunci debug PC ini (`%USERPROFILE%\.android\debug.keys
 
 ### Aplikasi PC dan pemasangnya
 
-Perlu .NET SDK 9, [Inno Setup 6](https://jrsoftware.org/isinfo.php), Node.js 64-bit, dan APK rilis dari langkah di atas. Versi di `desktop/MlController.csproj`, `server/package.json`, dan `android/app/build.gradle.kts` harus sama.
+Perlu .NET SDK 9, [Inno Setup](https://jrsoftware.org/isinfo.php) 6.5.2 atau lebih baru, Node.js 64-bit, dan APK rilis dari langkah di atas. Versi di `desktop/MlController.csproj`, `server/package.json`, dan `android/app/build.gradle.kts` harus sama.
 
 ```powershell
 cd server;  npm install
@@ -282,7 +290,8 @@ Kode proyek ini berlisensi [MIT](LICENSE). Komponen lain memakai lisensinya masi
 - scrcpy-server: Apache 2.0 (`server/vendor/LICENSE-scrcpy.txt`)
 - Node.js di dalam pemasang: MIT dan lisensi komponennya (`desktop/licenses/Node.js.txt`)
 - ws dan uqr: MIT (`server/node_modules/*/LICENSE` setelah `npm install`)
-- terjemahan pemasang (`desktop/installer/Indonesian.isl`): MozaikTM, dari repo Inno Setup
+- pustaka aplikasi HP (AndroidX, Kotlin, OkHttp, ZXing): Apache 2.0 (`desktop/licenses/Pustaka-Android.txt`)
+- pemasang dan terjemahannya (`desktop/installer/Indonesian.isl`, oleh MozaikTM): lisensi Inno Setup (`desktop/licenses/Inno-Setup.txt`)
 - IBM Plex dan Outfit: SIL OFL 1.1 (`android/licenses`)
 - ikon Lucide: ISC (`android/licenses`)
 

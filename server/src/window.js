@@ -24,7 +24,7 @@ async function main() {
     const command = parse(line);
     if (command?.tipe === 'mulai') run ??= start(command).then((started) => { controller = started; }, fail);
     else if (command?.tipe === 'berhenti') quit();
-    else if (command) controller?.obey(command);
+    else if (command) run?.then(() => controller?.obey(command)); // servernya bisa masih disiapkan
   });
   lines.on('close', () => quit());
 

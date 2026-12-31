@@ -12,7 +12,7 @@ Kalau stdin tertutup, artinya jendelanya sudah tidak ada. Server memberi tahu HP
 {"tipe":"berhenti"}
 ```
 
-`mulai` harus yang pertama dan hanya berlaku sekali. Semua isinya boleh dikosongkan; bawaannya sama dengan `server/config.json`. `kode` diisi saat server dijalankan lagi, supaya HP yang tadi tersambung bisa menyambung sendiri. `catatan` adalah berkas tempat keterlambatan gambar ditulis selama `videoLog` bernilai `true`.
+`mulai` harus yang pertama dan hanya berlaku sekali. Perintah yang datang sebelum server siap ditahan dulu, lalu dijalankan sesudah `jalan`. Semua isinya boleh dikosongkan; bawaannya sama dengan `server/config.json`. `kode` diisi saat server dijalankan lagi, supaya HP yang tadi tersambung bisa menyambung sendiri. `catatan` adalah berkas tempat keterlambatan gambar ditulis selama `videoLog` bernilai `true`.
 
 `atur` cukup berisi yang berubah, dan HP tidak terputus. Ukuran dan fps berlaku saat videonya dibuka lagi. `adb` yang berubah membuat server menyambung ke MuMu yang lain. `port` tidak bisa diubah selama server jalan.
 

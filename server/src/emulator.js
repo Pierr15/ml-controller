@@ -149,6 +149,7 @@ export class Emulator extends EventEmitter {
   }
 
   async #session(signal) {
+    const { serial } = this.adb;
     await this.#requireOpenPort();
     await this.adb.startServer();
     await this.adb.connect();
@@ -163,7 +164,9 @@ export class Emulator extends EventEmitter {
       onData: () => {}, // pesan perangkat (papan klip) tidak dipakai, tapi harus dikuras
     });
     try {
-      await this.#serve(socket, size);
+      // Alamatnya diganti selagi menyambung: yang terbuka ini MuMu yang lama.
+      if (this.adb.serial === serial) await this.#serve(socket, size);
+      else socket.destroy();
     } finally {
       server.kill();
     }

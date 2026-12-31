@@ -197,3 +197,15 @@ test('reconnect() menyambung lagi ke alamat ADB yang baru', async () => {
   await waitReady();
   assert.ok(adb.sockets.length > before);
 });
+
+test('alamat yang diganti selagi menyambung: MuMu yang lama tidak dipakai', async () => {
+  adb.duringRemoveForward = () => {
+    adb.duringRemoveForward = null;
+    adb.serial = 'emulator-5556';
+    emulator.reconnect();
+  };
+  emulator.start();
+  await waitReady();
+  assert.equal(adb.sockets.length, 2);
+  assert.ok(adb.sockets[0].destroyed || adb.sockets[0].readableEnded, 'sambungan pertama ditutup');
+});
