@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- .NET Framework 4.8 sudah ada di Windows 10 dan 11, jadi pengguna tidak perlu memasang apa pun. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>12</LangVersion>
+    <AssemblyName>ML Controller</AssemblyName>
+    <RootNamespace>MlController</RootNamespace>
+    <Version>1.5.1</Version>
+    <Product>ML Controller</Product>
+    <Company>Pierr</Company>
+    <Copyright>Pierr, lisensi MIT</Copyright>
+    <ApplicationIcon>icon\ml-controller.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**;dist\**;packages\**;installer\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <InternalsVisibleTo Include="MlController.Tests" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Resource Include="fonts\*.ttf" />
+    <Resource Include="icon\ml-controller.ico" />
+    <Resource Include="icon\komet.png" />
+  </ItemGroup>
+
+</Project>

@@ -33,7 +33,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Layar pertama: ketik alamat dan kode sesi di keypad, atau pindai QR dari terminal server. */
+/** Layar pertama: ketik alamat dan kode sesi di keypad, atau pindai QR di layar PC. */
 class ConnectActivity : ComponentActivity(), PcLink.Listener {
     private val link get() = (application as MlcApp).link
     private val saved by lazy { SavedAddress(this) }
@@ -345,9 +345,8 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
     }
 
     private fun unreachable(): String {
-        val port = address?.port ?: ServerAddress.DEFAULT_PORT
         val onlyCable = address?.hosts?.all { it == CABLE_HOST } == true
-        return if (onlyCable) getString(R.string.error_unreachable_cable) else getString(R.string.error_unreachable, port)
+        return getString(if (onlyCable) R.string.error_unreachable_cable else R.string.error_unreachable)
     }
 
     private fun showRefusal(refused: LinkState.Refused) {

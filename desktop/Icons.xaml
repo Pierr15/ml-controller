@@ -1,0 +1,32 @@
+<!-- Ikon Lucide, lisensi ISC. Digambar di bidang 24 x 24. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- lucide "smartphone" -->
+    <Geometry x:Key="IconPhone">M 7 2 h 10 a 2 2 0 0 1 2 2 v 16 a 2 2 0 0 1 -2 2 h -10 a 2 2 0 0 1 -2 -2 v -16 a 2 2 0 0 1 2 -2 z M 12 18 h .01</Geometry>
+    <!-- lucide "monitor" -->
+    <Geometry x:Key="IconPc">M 4 3 h 16 a 2 2 0 0 1 2 2 v 10 a 2 2 0 0 1 -2 2 h -16 a 2 2 0 0 1 -2 -2 v -10 a 2 2 0 0 1 2 -2 z M 8 21 L 16 21 M 12 17 L 12 21</Geometry>
+    <!-- lucide "gamepad-2" -->
+    <Geometry x:Key="IconMumu">M 6 11 L 10 11 M 8 9 L 8 13 M 15 12 L 15.01 12 M 18 10 L 18.01 10 M 17.32 5 H 6.68 a 4 4 0 0 0 -3.978 3.59 c -.006 .052 -.01 .101 -.017 .152 C 2.604 9.416 2 14.456 2 16 a 3 3 0 0 0 3 3 c 1 0 1.5 -.5 2 -1 l 1.414 -1.414 A 2 2 0 0 1 9.828 16 h 4.344 a 2 2 0 0 1 1.414 .586 L 17 18 c .5 .5 1 1 2 1 a 3 3 0 0 0 3 -3 c 0 -1.545 -.604 -6.584 -.685 -7.258 -.007 -.05 -.011 -.1 -.017 -.151 A 4 4 0 0 0 17.32 5 z</Geometry>
+    <!-- lucide "usb" -->
+    <Geometry x:Key="IconConnect">M 9 7 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 z M 3 20 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 z M 4.7 19.3 19 5 M 21 3 l -3 1 2 2 Z M 9.26 7.68 5 12 l 2 5 M 10 14 l 5 2 3.5 -3.5 M 18 12 l 1 -1 1 1 -1 1 Z</Geometry>
+    <!-- lucide "download" -->
+    <Geometry x:Key="IconInstall">M 12 15 V 3 M 21 15 v 4 a 2 2 0 0 1 -2 2 H 5 a 2 2 0 0 1 -2 -2 v -4 M 7 10 l 5 5 5 -5</Geometry>
+    <!-- lucide "stethoscope" -->
+    <Geometry x:Key="IconCheck">M 11 2 v 2 M 5 2 v 2 M 5 3 H 4 a 2 2 0 0 0 -2 2 v 4 a 6 6 0 0 0 12 0 V 5 a 2 2 0 0 0 -2 -2 h -1 M 8 15 a 6 6 0 0 0 12 0 v -3 M 18 10 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0 z</Geometry>
+    <!-- lucide "settings" -->
+    <Geometry x:Key="IconSettings">M 9.671 4.136 a 2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1 -2.33 4.033 2.34 2.34 0 0 0 -3.319 1.915 2.34 2.34 0 0 1 -4.659 0 2.34 2.34 0 0 0 -3.32 -1.915 2.34 2.34 0 0 1 -2.33 -4.033 2.34 2.34 0 0 0 0 -3.831 A 2.34 2.34 0 0 1 6.35 6.051 a 2.34 2.34 0 0 0 3.319 -1.915 M 9 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 z</Geometry>
+    <!-- lucide "wifi" -->
+    <Geometry x:Key="IconWifi">M 12 20 h .01 M 2 8.82 a 15 15 0 0 1 20 0 M 5 12.859 a 10 10 0 0 1 14 0 M 8.5 16.429 a 5 5 0 0 1 7 0</Geometry>
+    <!-- lucide "check" -->
+    <Geometry x:Key="IconDone">M 20 6 9 17 l -5 -5</Geometry>
+    <!-- lucide "minus" -->
+    <Geometry x:Key="IconMinimize">M 5 12 h 14</Geometry>
+    <!-- lucide "x" -->
+    <Geometry x:Key="IconClose">M 18 6 6 18 M 6 6 l 12 12</Geometry>
+    <!-- lucide "bell" -->
+    <Geometry x:Key="IconBell">M 10.268 21 a 2 2 0 0 0 3.464 0 M 3.262 15.326 A 1 1 0 0 0 4 17 h 16 a 1 1 0 0 0 .74 -1.673 C 19.41 13.956 18 12.499 18 8 A 6 6 0 0 0 6 8 c 0 4.499 -1.411 5.956 -2.738 7.326</Geometry>
+    <!-- lucide "refresh-cw" -->
+    <Geometry x:Key="IconAgain">M 3 12 a 9 9 0 0 1 9 -9 9.75 9.75 0 0 1 6.74 2.74 L 21 8 M 21 3 v 5 h -5 M 21 12 a 9 9 0 0 1 -9 9 9.75 9.75 0 0 1 -6.74 -2.74 L 3 16 M 8 16 H 3 v 5</Geometry>
+    <!-- lucide "circle-alert" -->
+    <Geometry x:Key="IconAlert">M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0 z M 12 8 L 12 12 M 12 16 L 12.01 16</Geometry>
+</ResourceDictionary>

@@ -8,6 +8,10 @@ export function makeSessionCode() {
   return String(randomInt(10 ** CODE_LENGTH)).padStart(CODE_LENGTH, '0');
 }
 
+export function isSessionCode(text) {
+  return typeof text === 'string' && text.length === CODE_LENGTH && /^\d+$/.test(text);
+}
+
 export function isSameCode(given, expected) {
   const a = Buffer.from(String(given ?? '').trim().toUpperCase());
   const b = Buffer.from(expected);

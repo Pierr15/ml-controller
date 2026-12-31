@@ -450,3 +450,17 @@ test('gambar yang lama telat dilaporkan ke pemakai server', async () => {
   const [{ worstMs }] = await late;
   assert.ok(worstMs > 150, String(worstMs));
 });
+
+test('nama HP dibersihkan dan dipendekkan, versi yang bukan angka diabaikan', async () => {
+  const seen = [];
+  server.on('connected', (_ip, about) => seen.push(about));
+  const query = (name, version) => `&hp=${encodeURIComponent(name)}&app=${encodeURIComponent(version)}`;
+  await new Phone(port, { kode: CODE + query(' OPPO\u0000 A38\n', '1.5.0') }).status;
+  await new Phone(port, { kode: CODE + query('x'.repeat(500), '1.5.0; calc') }).status;
+  await new Phone(port, { kode: CODE }).status;
+  assert.deepEqual(seen, [
+    { name: 'OPPO A38', version: '1.5.0', via: '127.0.0.1' },
+    { name: 'x'.repeat(40), version: null, via: '127.0.0.1' },
+    { name: null, version: null, via: '127.0.0.1' },
+  ]);
+});

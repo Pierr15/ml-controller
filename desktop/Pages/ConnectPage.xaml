@@ -1,0 +1,119 @@
+<UserControl x:Class="MlController.Pages.ConnectPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:MlController.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HP belum tersambung -->
+        <ScrollViewer x:Name="WaitingView" Style="{StaticResource PageScroll}">
+            <StackPanel>
+                <Grid Height="108">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="152" />
+                    </Grid.ColumnDefinitions>
+                    <c:RouteNode x:Name="PhoneNode" />
+                    <c:RouteNode x:Name="PcNode" Grid.Column="1" />
+                    <c:RouteNode x:Name="MumuNode" Grid.Column="2" />
+                </Grid>
+
+                <Grid Margin="0,32,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="176" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" Text="Ketik kode ini di HP" />
+                        <TextBlock x:Name="Hint" Style="{StaticResource Note}" Margin="0,2,0,0" />
+                        <StackPanel x:Name="Digits" Orientation="Horizontal" Height="112" Margin="0,12,0,0">
+                            <Border Width="76" Height="76" CornerRadius="38" Background="{StaticResource Danger}">
+                                <TextBlock x:Name="Digit1" FontSize="42" />
+                            </Border>
+                            <Border Width="86" Height="86" CornerRadius="43" Background="{StaticResource TailMiddle}" Margin="16,0,0,0">
+                                <TextBlock x:Name="Digit2" FontSize="46" />
+                            </Border>
+                            <Border Width="97" Height="97" CornerRadius="48.5" Background="{StaticResource TailInner}" Margin="16,0,0,0">
+                                <TextBlock x:Name="Digit3" FontSize="51" />
+                            </Border>
+                            <Grid Width="110" Height="110" Margin="16,0,0,0">
+                                <Ellipse Fill="{StaticResource Accent}" />
+                                <Ellipse Fill="{StaticResource Text}" Margin="15" />
+                                <TextBlock x:Name="Digit4" FontSize="54" />
+                            </Grid>
+                            <StackPanel.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource Page}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="HorizontalAlignment" Value="Center" />
+                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                </Style>
+                            </StackPanel.Resources>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <Grid Height="176">
+                            <Border x:Name="QrPaper" Background="{StaticResource Text}" CornerRadius="24">
+                                <c:QrView x:Name="Qr" Width="148" Height="148" />
+                            </Border>
+                            <Border x:Name="QrEmpty" Background="{StaticResource Card}" CornerRadius="24">
+                                <c:Ring Width="96" Height="96" Broken="True" Brush="{StaticResource RingBrush}" />
+                            </Border>
+                        </Grid>
+                        <TextBlock x:Name="QrNote" Style="{StaticResource Note}" Margin="0,8,0,0" TextAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,20,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="CableCard" Style="{StaticResource CardButton}" Height="64" Click="OnCableCard">
+                        <DockPanel Margin="20,0">
+                            <c:Icon Data="{StaticResource IconConnect}" Foreground="{StaticResource Accent}" Margin="0,0,16,0" VerticalAlignment="Center" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="CableNote" Style="{StaticResource Note}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                <TextBlock x:Name="CableTitle" Style="{StaticResource Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                    <Border Grid.Column="2" Height="64" CornerRadius="32" Background="{StaticResource Card}">
+                        <DockPanel Margin="20,0">
+                            <c:Icon Data="{StaticResource IconWifi}" Foreground="{StaticResource Accent}" Margin="0,0,16,0" VerticalAlignment="Center" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="NetworkNote" Style="{StaticResource Note}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                <TextBlock x:Name="NetworkTitle" Style="{StaticResource Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- HP tersambung -->
+        <Grid x:Name="JoinedView">
+            <StackPanel VerticalAlignment="Top">
+                <TextBlock Style="{StaticResource Heading}" Text="HP sudah tersambung" />
+                <TextBlock x:Name="JoinedNote" Style="{StaticResource Body}" Margin="0,4,0,0" />
+            </StackPanel>
+            <Grid VerticalAlignment="Center" Margin="0,64,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="152" />
+                </Grid.ColumnDefinitions>
+                <c:RouteNode x:Name="BigPhoneNode" />
+                <c:RouteNode x:Name="BigPcNode" Grid.Column="1" />
+                <c:RouteNode x:Name="BigMumuNode" Grid.Column="2" />
+            </Grid>
+        </Grid>
+
+        <c:Banner x:Name="Bottom" Grid.Row="1" />
+    </Grid>
+</UserControl>

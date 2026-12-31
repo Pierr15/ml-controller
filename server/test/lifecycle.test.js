@@ -149,3 +149,22 @@ test('layar yang berputar selagi ukurannya dibaca, dibaca sekali lagi sesudahnya
     clearInterval(timer);
   }
 });
+
+test('pengaturan video yang berubah mengganti proses yang menunggu, kecuali sedang ditonton', () => {
+  const phones = Object.assign(new EventEmitter(), { connected: true });
+  const emulator = Object.assign(new EventEmitter(), { ready: true });
+  const calls = [];
+  const standby = { drop: () => calls.push('buang'), prepare: () => calls.push('siapkan') };
+  const renew = keepVideoReady({ phones, emulator, standby });
+
+  renew();
+  assert.deepEqual(calls.splice(0), ['buang', 'siapkan']);
+  phones.emit('video', true);
+  renew();
+  assert.deepEqual(calls.splice(0), ['buang']);
+  phones.connected = false;
+  phones.emit('video', false);
+  calls.length = 0;
+  renew();
+  assert.ok(!calls.includes('siapkan'), 'tanpa HP tidak ada yang disiapkan');
+});

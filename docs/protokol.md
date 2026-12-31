@@ -8,7 +8,9 @@ Satu koneksi WebSocket untuk kontrol, dan satu lagi selama video layar ML terlih
 ws://192.168.42.100:8765/?v=1&kode=0427&lain=192.168.1.3
 ```
 
-Teks inilah isi QR. `v` adalah versi protokol, `kode` kode sesi 4 angka yang dibuat acak setiap kali server dijalankan (nol di depan ikut dihitung), dan `lain` alamat IP lain milik PC (port sama). HP mengetes semua alamat sekaligus lewat TCP. Alamat pertama (USB kalau ada) diberi waktu 150 ms lebih dulu; setelah itu dipakai alamat paling awal di daftar yang sudah menjawab.
+Teks inilah isi QR. `v` adalah versi protokol, `kode` kode sesi 4 angka yang dibuat acak setiap kali server atau aplikasi PC-nya dibuka (nol di depan ikut dihitung), dan `lain` alamat IP lain milik PC (port sama). HP mengetes semua alamat sekaligus lewat TCP. Alamat pertama (USB kalau ada) diberi waktu 150 ms lebih dulu; setelah itu dipakai alamat paling awal di daftar yang sudah menjawab.
+
+Sejak 1.5.0, HP menambahkan `hp` (nama HP, paling panjang 40 huruf) dan `app` (versi aplikasinya) di belakang alamat itu, misalnya `&hp=OPPO+A38&app=1.5.0`. Keduanya hanya untuk ditampilkan di PC dan boleh tidak ada.
 
 Koneksi yang ditolak dijawab sebelum WebSocket terbentuk:
 

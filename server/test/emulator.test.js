@@ -186,3 +186,14 @@ test('sentuhan sebelum MuMu siap dibuang, screenshot ditolak', async () => {
   emulator.touch(0, 0, 1, 1);
   await assert.rejects(emulator.screenshot(), /belum tersambung/);
 });
+
+test('reconnect() menyambung lagi ke alamat ADB yang baru', async () => {
+  emulator.start();
+  await waitReady();
+  const before = adb.sockets.length;
+  emulator.reconnect();
+  await once(emulator, 'status', { signal: AbortSignal.timeout(2000) });
+  assert.equal(emulator.ready, false);
+  await waitReady();
+  assert.ok(adb.sockets.length > before);
+});

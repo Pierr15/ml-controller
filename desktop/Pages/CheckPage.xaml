@@ -1,0 +1,22 @@
+<UserControl x:Class="MlController.Pages.CheckPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:MlController.Controls">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+            <Button x:Name="Again" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0" Style="{StaticResource PillButton}" Click="OnAgain">
+                <StackPanel Orientation="Horizontal">
+                    <c:Icon Data="{StaticResource IconAgain}" Margin="0,0,8,0" />
+                    <TextBlock x:Name="AgainText" Text="Periksa lagi" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <StackPanel>
+                <TextBlock x:Name="Heading" Style="{StaticResource Heading}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock x:Name="Note" Style="{StaticResource Body}" Margin="0,4,0,0" />
+            </StackPanel>
+        </DockPanel>
+        <ScrollViewer Style="{StaticResource PageScroll}">
+            <StackPanel x:Name="Rows" />
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

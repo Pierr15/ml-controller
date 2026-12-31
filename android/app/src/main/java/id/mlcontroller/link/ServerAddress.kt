@@ -5,7 +5,8 @@ import java.net.URI
 /** Alamat server di PC. [hosts] berisi semua alamat IP PC itu; yang pertama menjawab dipakai. */
 data class ServerAddress(val hosts: List<String>, val port: Int, val code: String) {
 
-    fun url(host: String) = "ws://$host:$port/?v=${Wire.VERSION}&kode=$code"
+    fun url(host: String, phone: PhoneIdentity? = null) =
+        "ws://$host:$port/?v=${Wire.VERSION}&kode=$code${phone?.query.orEmpty()}"
 
     companion object {
         const val DEFAULT_PORT = 8765
@@ -15,7 +16,7 @@ data class ServerAddress(val hosts: List<String>, val port: Int, val code: Strin
         private val CODE = Regex("[0-9]{$CODE_LENGTH}")
         private val NUMBERS = Regex("[0-9.]+")
 
-        /** Baca teks QR dari terminal server. Null kalau QR itu bukan milik ML Controller. */
+        /** Baca teks QR yang ditampilkan PC. Null kalau QR itu bukan milik ML Controller. */
         fun fromQr(text: String): ServerAddress? {
             val uri = runCatching { URI(text.trim()) }.getOrNull() ?: return null
             if (uri.scheme != "ws" || uri.host == null) return null

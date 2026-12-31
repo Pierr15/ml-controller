@@ -7,7 +7,7 @@ import { renderPairing } from '../src/terminal.js';
 import { UsbDebugging, parseDevices } from '../src/usb-debugging.js';
 
 const HEADER = 'List of devices attached\r\n';
-const phone = (state = 'device') => `75ZTE6NZ\t${state}\r\n`;
+const phone = (state = 'device') => `HPTIRUAN\t${state}\r\n`;
 const MUMU = '127.0.0.1:16384\tdevice\r\n';
 
 class CableAdb {
@@ -29,11 +29,11 @@ class CableAdb {
 }
 
 const bridge = (adb) => new UsbDebugging({ adb, port: 8765 });
-const REVERSE = '-s 75ZTE6NZ reverse tcp:8765 tcp:8765';
+const REVERSE = '-s HPTIRUAN reverse tcp:8765 tcp:8765';
 
 test('keluaran adb devices dibaca, termasuk HP yang belum diizinkan', () => {
   assert.deepEqual(parseDevices(`${HEADER}${phone()}${MUMU}ABC\tunauthorized\r\n\r\n`), [
-    { serial: '75ZTE6NZ', state: 'device' },
+    { serial: 'HPTIRUAN', state: 'device' },
     { serial: '127.0.0.1:16384', state: 'device' },
     { serial: 'ABC', state: 'unauthorized' },
   ]);
@@ -55,7 +55,7 @@ test('HP yang tercolok dipasangi jembatan, dan dipasang ulang di setiap pemeriks
 test('MuMu, emulator lain, adb lewat WiFi, dan HP yang belum diizinkan tidak dipakai', async () => {
   const adb = new CableAdb();
   adb.devices = `${MUMU}emulator-5554\tdevice\r\n192.168.1.4:5555\tdevice\r\n`
-    + `adb-75ZTE6NZ-abc._adb-tls-connect._tcp\tdevice\r\n${phone('unauthorized')}`;
+    + `adb-HPTIRUAN-abc._adb-tls-connect._tcp\tdevice\r\n${phone('unauthorized')}`;
   assert.deepEqual(await bridge(adb).addresses(), []);
   assert.deepEqual(adb.calls, []);
 });
@@ -111,7 +111,7 @@ test('jembatan dilepas saat server berhenti, dan HP yang sudah dicabut tidak men
     phones: { close: async () => stopped.push('hp') }, emulator: { stop: async () => stopped.push('mumu') }, cable,
   });
   assert.deepEqual(stopped, ['hp', 'mumu']);
-  assert.equal(adb.calls.at(-1), '-s 75ZTE6NZ reverse --remove tcp:8765');
+  assert.equal(adb.calls.at(-1), '-s HPTIRUAN reverse --remove tcp:8765');
 });
 
 test('USB debugging tampil setelah tethering dan sebelum WiFi, di terminal dan di QR', () => {

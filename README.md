@@ -5,68 +5,34 @@ HP Android menjadi controller sentuh untuk Mobile Legends yang berjalan di MuMu 
 > Proyek pribadi, tidak berafiliasi dengan Moonton, Mobile Legends: Bang Bang, atau NetEase MuMu. Baca [Batasan dan risiko](#batasan-dan-risiko) sebelum memakainya.
 
 ```
-HP (APK)  ──WebSocket──▶  PC (server Node.js)  ──adb──▶  scrcpy-server 3.3.4 di MuMu
+HP (APK)  ──WebSocket──▶  PC (jendela + server Node.js)  ──adb──▶  scrcpy-server 3.3.4 di MuMu
 ```
 
-## 1. Jalankan server di PC
+## 1. Pasang di PC
 
-Perlu [Node.js](https://nodejs.org) 20 atau lebih baru, dan MuMu yang sudah terbuka.
+Perlu Windows 11, atau Windows 10 versi 1903 ke atas (64-bit), dan [MuMu](https://www.mumuplayer.com/).
 
-```powershell
-cd server
-npm install     # cukup sekali
-npm start
-```
+1. Unduh `ML-Controller-….exe` dari halaman [Releases](https://github.com/Pierr15/ml-controller/releases/latest), lalu buka.
+2. Kalau muncul peringatan biru *Windows protected your PC*, tekan **More info**, lalu **Run anyway**. Peringatan itu muncul karena pemasangnya tidak memakai sertifikat berbayar.
+3. Pilih **Yes** saat Windows meminta izin Administrator. Izin itu dipakai untuk Windows Firewall, supaya HP di jaringan yang sama bisa tersambung.
+4. Pilih bahasa pemasangnya, Inggris atau Indonesia. Aplikasinya sendiri berbahasa Indonesia.
 
-Terminal menampilkan QR, alamat, dan kode sesi 4 angka. Biarkan terminal terbuka selama bermain; `Ctrl+C` untuk berhenti. Kode sesi baru dibuat setiap kali server dijalankan, dan koneksi tanpa kode yang benar ditolak.
+Jendelanya menampilkan kode 4 angka, QR, dan bagian mana yang belum siap. Kalau jendelanya ditutup, ML Controller tetap menyala di dekat jam; untuk mematikannya, klik kanan ikonnya, lalu pilih **Keluar**.
 
-Pengaturan ada di `server/config.json`:
+Kode sesinya baru setiap kali aplikasi dibuka, dan koneksi tanpa kode yang benar ditolak. Pengaturan disimpan di `%APPDATA%\ML Controller`. Menghapus aplikasinya lewat Settings > Apps ikut menghapus izin Firewall dan pengaturannya.
 
-| Kunci | Bawaan | Isi |
-|---|---|---|
-| `adb` | `127.0.0.1:16384` | alamat ADB MuMu |
-| `port` | `8765` | port untuk HP |
-| `videoSize` | `960` | sisi panjang video layar ML, 320 sampai 1920. `1280` lebih tajam, tetapi lebih berat untuk CPU PC dan kadang tersendat |
-| `videoFps` | `60` | batas fps video, 10 sampai 60; `60` berarti mengikuti layar MuMu, jadi biarkan MuMu di 60 Hz |
-| `videoLog` | `false` | `true` menulis keterlambatan gambar tiap 10 detik ke `server/video.log`, untuk mencari penyebab delay |
-| `adbExe` | kosong | lokasi `adb.exe`; kosong berarti dicari sendiri (Android SDK, PATH, lalu bawaan MuMu). Tulis dengan garis miring biasa, misalnya `D:/Android/Sdk/platform-tools/adb.exe` |
+## 2. Pasang di HP
 
-Bisa juga sekali pakai: `npm start -- --adb 127.0.0.1:16416 --port 9000`.
+Butuh Android 11 atau lebih baru. Aplikasi HP sudah ada di dalam aplikasi PC, jadi tidak perlu diunduh terpisah.
 
-**Windows Firewall.** Saat pertama kali dijalankan, Windows menanyakan izin untuk Node.js. Centang jaringan privat **dan** publik, karena USB tethering biasanya dianggap jaringan publik. Kalau terlanjur ditolak, jalankan ini di PowerShell sebagai Administrator untuk menghapus blokirnya dan mengizinkan port server:
+1. Di jendela PC, buka **Pasang ke HP**, lalu ikuti langkahnya: nyalakan *USB debugging* di HP, colok kabelnya, dan izinkan PC ini.
+2. Tekan **Pasang ke HP**.
 
-```powershell
-Get-NetFirewallApplicationFilter -Program (Get-Command node).Source | Get-NetFirewallRule | Where-Object Action -eq Block | Remove-NetFirewallRule
-New-NetFirewallRule -DisplayName "ML Controller" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765 -Profile Any -RemoteAddress LocalSubnet
-```
-
-## 2. Build APK
-
-Perlu JDK 17 dan Android SDK dengan `platforms;android-37.2` dan `build-tools;36.0.0`. Variabel `ANDROID_HOME` harus menunjuk ke folder SDK.
-
-```powershell
-cd android
-.\gradlew.bat assembleRelease
-```
-
-Hasilnya `android\app\build\outputs\apk\release\app-release.apk`. Pasang dengan salah satu cara:
-
-- salin ke HP, buka berkasnya, lalu izinkan pemasangan dari sumber itu, atau
-- nyalakan USB debugging di HP, colok kabel, lalu (`-d` memilih HP, bukan MuMu):
-
-  ```powershell
-  & "$env:ANDROID_HOME\platform-tools\adb.exe" -d install -r app\build\outputs\apk\release\app-release.apk
-  ```
-
-APK ditandatangani dengan kunci debug PC ini (`%USERPROFILE%\.android\debug.keystore`). Kalau nanti dibangun di PC lain, hapus dulu aplikasi yang lama dari HP. Layout yang tersimpan ikut terhapus.
-
-Aplikasi 1.4.0 hanya bisa dipakai dengan server 1.4.0, begitu juga sebaliknya: sebelum versi ini kodenya 6 huruf dan angka. Pasang APK-nya dulu, baru jalankan ulang servernya.
-
-Butuh Android 11 atau lebih baru.
+Kalau versi di HP sudah ketinggalan, tombol yang sama memperbaruinya. Susunan tombol tidak hilang.
 
 ## 3. Sambungkan HP
 
-**USB tethering (disarankan).** Colok kabel dulu, baru nyalakan *USB tethering* di HP, lalu jalankan server.
+**USB tethering (disarankan).** Colok kabel dulu, baru nyalakan *USB tethering* di HP. Alamatnya muncul di jendela PC.
 
 - ColorOS 13: Settings > Connection & sharing > USB tethering
 - ColorOS 14 dan 15: Settings > Connection & sharing > Personal hotspot > USB tethering
@@ -77,20 +43,20 @@ Matikan data seluler di HP selama tethering. Kalau tidak, Windows bisa memakai k
 
 1. Di HP, nyalakan *USB debugging* di Developer options, lalu colok kabelnya.
 2. Kalau HP bertanya *Allow USB debugging?*, izinkan.
-3. Server memasang jembatannya sendiri dan menampilkan alamat **`127.0.0.1:8765`** dengan keterangan *USB debugging*. Di aplikasi, tekan **Kabel USB** untuk mengisi alamat itu, lalu ketik kode sesinya.
+3. Di aplikasi HP, tekan **Kabel USB** untuk mengisi alamat **`127.0.0.1`**, lalu ketik kode sesinya.
 
-Alamat itu hanya berlaku untuk HP yang tercolok, dan selalu sama. Kalau `port` di `config.json` diganti, angkanya ikut berganti; ketik sendiri `127.0.0.1:` dan port barunya sekali, setelah itu tombol **Kabel USB** mengingatnya. Kabel yang dicabut memutus sambungan; setelah dicolok lagi, HP menyambung sendiri dalam beberapa detik. Kalau PC dan HP juga berada di WiFi yang sama, HP pindah ke WiFi selama kabelnya lepas; untuk kembali ke kabel, putuskan lalu sambungkan lagi.
+Alamat itu hanya berlaku untuk HP yang tercolok, dan selalu sama. Kalau port-nya diganti, ketik sendiri `127.0.0.1:` dan port barunya sekali, setelah itu tombol **Kabel USB** mengingatnya. Kabel yang dicabut memutus sambungan; setelah dicolok lagi, HP menyambung sendiri dalam beberapa detik. Kalau PC dan HP juga berada di WiFi yang sama, HP pindah ke WiFi selama kabelnya lepas; untuk kembali ke kabel, putuskan lalu sambungkan lagi.
 
 **WiFi 5 GHz.** HP dan PC di jaringan yang sama. WiFi 2,4 GHz juga bisa, tetapi delay-nya sering melonjak.
 
-Buka aplikasi ML Controller, lalu ketik alamat dan kode yang tertulis di bawah QR:
+Buka aplikasi ML Controller, lalu ketik alamat dan kode yang tampil di PC:
 
 - Alamat terakhir sudah terisi, jadi biasanya cukup 4 angka kodenya. Angka keempat langsung menyambung.
 - Ketuk isian alamat untuk menggantinya. Titiknya muncul sendiri, dan menahan tombol hapus mengosongkan isian.
 - Port `8765` tidak perlu diketik. Port lain ditulis setelah titik dua, misalnya `192.168.1.3:9000`.
-- Tombol **QR** di keypad membuka kamera untuk memindai QR di terminal.
+- Tombol **QR** di keypad membuka kamera untuk memindai QR di layar PC.
 
-Kalau alamat PC berubah (misalnya tethering baru dinyalakan), server menampilkan alamat dan QR baru.
+Kalau alamat PC berubah (misalnya tethering baru dinyalakan), PC menampilkan alamat dan QR baru.
 
 ## 4. Siapkan HP dan game (sekali saja)
 
@@ -176,26 +142,28 @@ Selama belum ada screenshot, yang tampil gambar skema dengan lingkaran di letak 
 
 ## Kalau bermasalah
 
+Buka **Periksa masalah** di jendela PC. Halaman itu memeriksa MuMu, HP, dan Windows Firewall, lalu menjelaskan cara memperbaikinya. Tabel ini untuk yang tidak terbaca di sana.
+
 | Gejala | Yang dicek |
 |---|---|
-| `MuMu tidak menjawab di 127.0.0.1:16384` | MuMu belum terbuka, atau port ADB-nya lain. Lihat di MuMu: menu kanan atas > Diagnosis Masalah > *Port debug ADB*. Pastikan Pengaturan > Lainnya > *Debug ADB* memakai *Aktifkan koneksi lokal* |
-| HP: "PC tidak menjawab" | server belum jalan, HP dan PC beda jaringan, VPN di HP menyala, atau Firewall (bagian 1) |
-| HP: "Kode sesi tidak cocok" | server sudah dijalankan ulang; ketik kode yang baru |
-| HP: "QR ini bukan dari server ML Controller", atau aplikasinya meminta kode 6 huruf | versi aplikasi dan server berbeda; pasang APK 1.4.0 dan jalankan server dari folder yang sama |
-| HP: "Terlalu banyak kode salah" | tunggu sampai hitungan mundurnya habis, atau jalankan ulang server untuk menghapus blokirnya |
+| MuMu menolak sambungan | pastikan Pengaturan > Lainnya > *Debug ADB* memakai *Aktifkan koneksi lokal* |
+| HP: "PC tidak menjawab" | ML Controller di PC belum dibuka, HP dan PC beda jaringan, VPN di HP menyala, atau Firewall |
+| HP: "Kode sesi tidak cocok" | ML Controller di PC sudah dibuka ulang; ketik kode yang baru |
+| HP: "Versi di HP dan PC berbeda", atau aplikasinya meminta kode 6 huruf | perbarui lewat **Pasang ke HP** di PC |
+| HP: "Terlalu banyak kode salah" | tunggu sampai hitungan mundurnya habis, atau buka ulang ML Controller di PC untuk menghapus blokirnya |
 | Tersambung, tapi tombol tidak berpengaruh di ML | ML harus ada di depan. Kalau *Tetap hidup di latar belakang* menyala, ML berjalan di layar lain; matikan lalu mulai ulang MuMu |
 | Sentuhan meleset | HUD ML berubah; jalankan **Deteksi** (bagian 6), atau tandai ulang titik tujuannya |
 | Deteksi tidak menemukan ikon | gambarnya bukan layar atur HUD di ML, atau gambar ikonnya berubah setelah ML diperbarui; tandai lewat **Titik tujuan** |
 | Menekan Beli atau Jual malah menjalankan skill | tombol HP menutupi menu ML; masuk ke mode Layar ML (bagian 5) |
-| Gambar di mode Layar ML tidak bergerak | videonya gagal dan HP memakai gambar diam; keluar lalu masuk lagi ke mode Layar ML, dan lihat alasannya di terminal server |
-| ML menjadi patah-patah saat video menyala | video dibuat oleh CPU PC; ubah `videoFps` di `server/config.json` menjadi `30`, lalu jalankan ulang server |
+| Gambar di mode Layar ML tidak bergerak | videonya gagal dan HP memakai gambar diam; keluar lalu masuk lagi ke mode Layar ML, dan lihat alasannya di HP |
+| ML menjadi patah-patah saat video menyala | video dibuat oleh CPU PC; pilih **30 fps** di Pengaturan, lalu buka lagi videonya |
 | Gambar di HP sesekali berhenti sebentar | lihat sebabnya di `adb -d logcat -s MlcVideo`: "gambar berhenti … ms". Kalau paketnya juga berjeda selama itu, penyebabnya PC, MuMu, atau sambungannya; kalau tidak, HP-nya. Layar MuMu yang memang diam lebih dari satu detik juga tercatat begini |
-| Tombol sesekali terasa telat | lihat terminal server: "Gambar dari MuMu sempat telat …" berarti PC atau MuMu sedang berat. Kalau tidak ada, lihat `adb -d logcat -s MlcVideo MlcTouch`: "gambar tertahan di HP" berarti HP-nya sedang berat, dan MlcTouch mencatat tekanan yang tertahan atau diabaikan. Kalau keduanya bersih, periksa ping di dalam ML |
+| Tombol sesekali terasa telat | nyalakan **Catat keterlambatan gambar** di Pengaturan, main sebentar, lalu buka catatannya: angka telat yang besar berarti PC atau MuMu sedang berat. Kalau tidak, lihat `adb -d logcat -s MlcVideo MlcTouch`: "gambar tertahan di HP" berarti HP-nya sedang berat, dan MlcTouch mencatat tekanan yang tertahan atau diabaikan. Kalau keduanya bersih, periksa ping di dalam ML |
 | Video tersendat di WiFi | pakai USB tethering; gambar yang terlambat sengaja dibuang supaya videonya tidak makin tertinggal |
-| Semua sentuhan ditolak setelah server ditutup paksa (Task Manager, PC mati) saat jari menempel | mulai ulang MuMu; hentikan server dengan `Ctrl+C` supaya ini tidak terjadi |
+| Semua sentuhan ditolak setelah ML Controller ditutup paksa (Task Manager, PC mati) saat jari menempel | mulai ulang MuMu; tutup lewat **Keluar** supaya ini tidak terjadi |
 | Tombol berhenti merespons setelah gestur sistem | angkat semua jari, lalu tekan lagi |
 | Delay naik turun di WiFi | pakai kabel (USB tethering atau USB debugging), atau pastikan HP memakai WiFi 5 GHz |
-| Alamat USB debugging tidak muncul di terminal | HP belum mengizinkan PC ini (lihat layar HP), kabelnya hanya untuk mengisi daya, atau HP sudah tersambung lewat jalur lain; alamat baru hanya dicari selama belum ada HP yang tersambung |
+| Kartu "Kabel belum siap" tidak berubah setelah HP dicolok | HP belum mengizinkan PC ini (lihat layar HP), kabelnya hanya untuk mengisi daya, atau HP sudah tersambung lewat jalur lain; alamat baru hanya dicari selama belum ada HP yang tersambung |
 
 ## Batasan dan risiko
 
@@ -208,9 +176,80 @@ Selama belum ada screenshot, yang tampil gambar skema dengan lingkaran di letak 
 
 ## Untuk pengembang
 
+### Server lewat terminal
+
+Server bisa dipakai tanpa jendela, dan fungsinya sama. Jangan dijalankan bersamaan dengan aplikasi PC, karena keduanya memakai port yang sama.
+
+Perlu [Node.js](https://nodejs.org) 20 atau lebih baru, dan MuMu yang sudah terbuka.
+
+```powershell
+cd server
+npm install     # cukup sekali
+npm start
+```
+
+Terminal menampilkan QR, alamat, dan kode sesi 4 angka. Biarkan terminal terbuka selama bermain; `Ctrl+C` untuk berhenti. Kode sesi baru dibuat setiap kali server dijalankan, dan koneksi tanpa kode yang benar ditolak.
+
+Pengaturan ada di `server/config.json`:
+
+| Kunci | Bawaan | Isi |
+|---|---|---|
+| `adb` | `127.0.0.1:16384` | alamat ADB MuMu |
+| `port` | `8765` | port untuk HP |
+| `videoSize` | `960` | sisi panjang video layar ML, 320 sampai 1920. `1280` lebih tajam, tetapi lebih berat untuk CPU PC dan kadang tersendat |
+| `videoFps` | `60` | batas fps video, 10 sampai 60; `60` berarti mengikuti layar MuMu, jadi biarkan MuMu di 60 Hz |
+| `videoLog` | `false` | `true` menulis keterlambatan gambar tiap 10 detik ke `server/video.log`, untuk mencari penyebab delay |
+| `adbExe` | kosong | lokasi `adb.exe`; kosong berarti dicari sendiri (Android SDK, PATH, lalu bawaan MuMu). Tulis dengan garis miring biasa, misalnya `D:/Android/Sdk/platform-tools/adb.exe` |
+
+Bisa juga sekali pakai: `npm start -- --adb 127.0.0.1:16416 --port 9000`.
+
+**Windows Firewall.** Saat pertama kali dijalankan, Windows menanyakan izin untuk Node.js. Centang jaringan privat **dan** publik, karena USB tethering biasanya dianggap jaringan publik. Kalau terlanjur ditolak, jalankan ini di PowerShell sebagai Administrator untuk menghapus blokirnya dan mengizinkan port server:
+
+```powershell
+Get-NetFirewallApplicationFilter -Program (Get-Command node).Source | Get-NetFirewallRule | Where-Object Action -eq Block | Remove-NetFirewallRule
+New-NetFirewallRule -DisplayName "ML Controller" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765 -Profile Any -RemoteAddress LocalSubnet
+```
+
+### APK
+
+Perlu JDK 17 dan Android SDK dengan `platforms;android-37.2` dan `build-tools;36.0.0`. Variabel `ANDROID_HOME` harus menunjuk ke folder SDK.
+
+```powershell
+cd android
+.\gradlew.bat assembleRelease
+```
+
+Hasilnya `android\app\build\outputs\apk\release\app-release.apk`. Pasang dengan salah satu cara:
+
+- salin ke HP, buka berkasnya, lalu izinkan pemasangan dari sumber itu, atau
+- nyalakan USB debugging di HP, colok kabel, lalu (`-d` memilih HP, bukan MuMu):
+
+  ```powershell
+  & "$env:ANDROID_HOME\platform-tools\adb.exe" -d install -r app\build\outputs\apk\release\app-release.apk
+  ```
+
+APK ditandatangani dengan kunci debug PC ini (`%USERPROFILE%\.android\debug.keystore`). Kalau nanti dibangun di PC lain, hapus dulu aplikasi yang lama dari HP. Layout yang tersimpan ikut terhapus.
+
+### Aplikasi PC dan pemasangnya
+
+Perlu .NET SDK 9, [Inno Setup 6](https://jrsoftware.org/isinfo.php), Node.js 64-bit, dan APK rilis dari langkah di atas. Versi di `desktop/MlController.csproj`, `server/package.json`, dan `android/app/build.gradle.kts` harus sama.
+
+```powershell
+cd server;  npm install
+cd ..\desktop
+node build.mjs    # hasilnya dist\ML-Controller-<versi>.exe
+```
+
+Selama mengembangkan, cukup `dotnet run`: aplikasinya memakai folder `server` di proyek ini dan Node.js yang terpasang di PC.
+
+### Isi repo
+
 ```
 docs/protokol.md    format pesan HP ↔ PC dan pesan sentuh scrcpy
-server/src          index (mulai), emulator (sambungan MuMu), phone-server (WebSocket), video,
+docs/jendela.md     format pesan jendela PC ↔ server
+desktop/            jendela Windows (WPF, .NET Framework 4.8): Core (server, MuMu, HP, Firewall, versi baru),
+                    Pages, Controls, installer
+server/src          index (mulai dari terminal), window (mulai dari jendela), controller (bagian yang sama), emulator (sambungan MuMu), phone-server (WebSocket), video,
                     touch-state (jari aktif), scrcpy-session, scrcpy-protocol, lifecycle, network,
                     usb-debugging (jembatan adb), session
 server/vendor       scrcpy-server 3.3.4, SHA-256 dicek setiap server dimulai
@@ -220,6 +259,7 @@ android/app/src     link (koneksi), pad (layout dan perutean sentuhan), detect (
 
 ```powershell
 cd server;  npm test                          # tes server
+cd desktop; dotnet test tests                 # tes jendela PC
 cd android; .\gradlew.bat testDebugUnitTest   # tes APK
 ```
 
@@ -240,6 +280,9 @@ Tes deteksi ikon butuh screenshot layar atur HUD itu di `lokal/ml_default.jpg` (
 Kode proyek ini berlisensi [MIT](LICENSE). Komponen lain memakai lisensinya masing-masing:
 
 - scrcpy-server: Apache 2.0 (`server/vendor/LICENSE-scrcpy.txt`)
+- Node.js di dalam pemasang: MIT dan lisensi komponennya (`desktop/licenses/Node.js.txt`)
+- ws dan uqr: MIT (`server/node_modules/*/LICENSE` setelah `npm install`)
+- terjemahan pemasang (`desktop/installer/Indonesian.isl`): MozaikTM, dari repo Inno Setup
 - IBM Plex dan Outfit: SIL OFL 1.1 (`android/licenses`)
 - ikon Lucide: ISC (`android/licenses`)
 

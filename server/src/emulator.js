@@ -50,6 +50,11 @@ export class Emulator extends EventEmitter {
     await this.#loop;
   }
 
+  /** Putuskan, lalu sambung lagi; dipakai setelah alamat ADB-nya diganti. */
+  reconnect() {
+    this.#socket?.destroy();
+  }
+
   /** x dan y berupa pecahan layar dalam 0..65535. */
   touch(action, id, x, y) {
     if (!this.#socket?.writable) return;

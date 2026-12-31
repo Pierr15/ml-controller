@@ -39,6 +39,8 @@ export function watchScreenSize({ phones, emulator, everyMs = 5000 }) {
 /**
  * Siapkan proses video selama HP tersambung dan tidak sedang menonton. Dimatikan begitu MuMu terputus, karena
  * sesi berikutnya menulis ulang berkas scrcpy-server yang dipakainya.
+ *
+ * Mengembalikan fungsi yang mengganti proses yang menunggu, untuk dipakai setelah pengaturan videonya berubah.
  */
 export function keepVideoReady({ phones, emulator, standby }) {
   let playing = false;
@@ -53,6 +55,10 @@ export function keepVideoReady({ phones, emulator, standby }) {
     update();
   });
   emulator.on('status', update);
+  return () => {
+    standby.drop();
+    update();
+  };
 }
 
 /** HP dilepas dulu, supaya pesan angkat masuk ke soket MuMu sebelum soket itu ditutup. */

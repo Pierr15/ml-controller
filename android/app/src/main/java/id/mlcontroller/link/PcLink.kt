@@ -27,7 +27,7 @@ import javax.net.SocketFactory
  * Fungsi publik dipanggil dari main thread, dan [Listener] juga selalu dipanggil di sana. Bagian
  * bawah kelas ini hanya disentuh di thread "link".
  */
-class PcLink {
+class PcLink(private val phone: PhoneIdentity) {
     interface Listener {
         fun onLinkState(state: LinkState)
 
@@ -195,7 +195,7 @@ class PcLink {
             when {
                 current != round -> Unit
                 host == null -> retryLater(Problem.UNREACHABLE)
-                else -> open(address.url(host), current)
+                else -> open(address.url(host, phone), current)
             }
         }.start()
     }

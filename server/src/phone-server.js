@@ -13,6 +13,8 @@ export const CLOSE_REPLACED = 4001;
 const CLOSE_NORMAL = 1000;
 const CLOSE_GOING_AWAY = 1001;
 
+const MAX_NAME_LENGTH = 40;
+
 const VIDEO_PATH = '/video';
 
 const REJECT = {
@@ -31,7 +33,7 @@ const REJECT = {
  * Video berjalan di WebSocket kedua milik HP yang sama, supaya gambar yang mengantre tidak menahan
  * jawaban ping. Tanpa [createVideo], HP diberi tahu bahwa server ini tidak punya video.
  *
- * Event: "connected"(ip), "disconnected"(ip), "rejected"(ip, status, detik sampai boleh mencoba lagi),
+ * Event: "connected"(ip, { name, version, via }), "disconnected"(ip, sengaja), "rejected"(ip, status, detik sampai boleh mencoba lagi),
  * "silent"(jumlah jari), "video"(menyala, alasan berhenti).
  */
 export class PhoneServer extends EventEmitter {
@@ -130,7 +132,7 @@ export class PhoneServer extends EventEmitter {
     }
 
     if (!isVideo) {
-      this.#sockets.handleUpgrade(req, socket, head, (ws) => this.#adopt(ws, ip));
+      this.#sockets.handleUpgrade(req, socket, head, (ws) => this.#adopt(ws, ip, readPhone(req, params)));
     } else if (this.#phone && this.createVideo) {
       const phone = this.#phone;
       this.#sockets.handleUpgrade(req, socket, head, (ws) => this.#startVideo(phone, ws));
@@ -145,7 +147,7 @@ export class PhoneServer extends EventEmitter {
     this.emit('rejected', ip, status, waitSeconds);
   }
 
-  #adopt(ws, ip) {
+  #adopt(ws, ip, about) {
     if (this.#phone) this.#drop(this.#phone, CLOSE_REPLACED, 'diambil alih HP lain');
 
     const phone = {
@@ -160,7 +162,7 @@ export class PhoneServer extends EventEmitter {
     this.#phone = phone;
 
     ws.on('error', () => {}); // selalu diikuti "close"
-    ws.on('close', () => this.#lose(phone));
+    ws.on('close', (code) => this.#lose(phone, code === CLOSE_NORMAL));
     ws.on('message', (data, isBinary) => {
       if (this.#phone !== phone) return;
       phone.lastSeen = performance.now();
@@ -172,7 +174,7 @@ export class PhoneServer extends EventEmitter {
     send(ws, {
       tipe: 'halo', versi: PROTOCOL_VERSION, video: this.createVideo !== null, mumu: this.emulator.describe(),
     });
-    this.emit('connected', ip);
+    this.emit('connected', ip, about);
   }
 
   #onFrame(phone, data) {
@@ -296,13 +298,27 @@ export class PhoneServer extends EventEmitter {
     setTimeout(() => phone.ws.terminate(), 1000).unref();
   }
 
-  #lose(phone) {
+  #lose(phone, clean) {
     phone.touches.releaseAll();
     const current = this.#phone === phone;
     if (current) this.#phone = null;
     phone.stopVideo?.();
-    if (current) this.emit('disconnected', phone.ip);
+    if (current) this.emit('disconnected', phone.ip, clean);
   }
+}
+
+/**
+ * Nama HP dan versi aplikasinya, yang baru dikirim sejak 1.5.0; null kalau tidak ada. [via] adalah alamat PC yang
+ * dipakai HP itu, jadi ketahuan lewat jaringan yang mana.
+ */
+function readPhone(req, params) {
+  const name = (params.get('hp') ?? '').replace(/\p{C}/gu, '').trim().slice(0, MAX_NAME_LENGTH);
+  const version = params.get('app') ?? '';
+  return {
+    name: name || null,
+    version: /^\d{1,4}(\.\d{1,4}){1,3}$/.test(version) ? version : null,
+    via: (req.socket.localAddress ?? '').replace(/^::ffff:/, ''),
+  };
 }
 
 function send(ws, message) {

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-const DEFAULTS = {
+export const DEFAULTS = {
   adb: '127.0.0.1:16384',
   adbExe: '',
   port: 8765,
@@ -38,6 +38,11 @@ export function loadConfig(file, argv = []) {
   if (values.port !== undefined) config.port = values.port;
   if (values['adb-exe'] !== undefined) config.adbExe = values['adb-exe'];
 
+  return { ...checkConfig(config), help: Boolean(values.help) };
+}
+
+/** Kembalikan [config] kalau semua isinya masuk akal, atau gagal dengan pesan yang menyebut kuncinya. */
+export function checkConfig(config) {
   config.port = Number(config.port);
   if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) {
     throw new Error('port harus angka 1 sampai 65535');
@@ -48,7 +53,7 @@ export function loadConfig(file, argv = []) {
   requireRange(config, 'videoSize', 320, 1920);
   requireRange(config, 'videoFps', 10, 60);
   if (typeof config.videoLog !== 'boolean') throw new Error('videoLog harus true atau false');
-  return { ...config, help: Boolean(values.help) };
+  return config;
 }
 
 function requireRange(config, key, min, max) {

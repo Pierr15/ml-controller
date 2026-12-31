@@ -7,3 +7,5 @@ server/vendor/scrcpy-server-v* binary
 *.jar binary
 *.jpg binary
 *.ttf binary
+*.png binary
+*.ico binary

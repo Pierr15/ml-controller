@@ -6,8 +6,8 @@
     <string name="connect_title">Sambungkan ke PC</string>
     <string name="camera_denied">Izin kamera belum diberikan. Izinkan di pengaturan aplikasi, atau ketik alamat dan kodenya.</string>
     <string name="camera_failed">Kamera tidak bisa dibuka. Ketik alamat dan kodenya.</string>
-    <string name="scan_foreign">QR ini bukan dari server ML Controller versi 1.4.0</string>
-    <string name="scan_hint">Arahkan ke QR di terminal PC</string>
+    <string name="scan_foreign">QR ini bukan dari ML Controller, atau versinya berbeda</string>
+    <string name="scan_hint">Arahkan ke QR di layar PC</string>
     <string name="scan_close">Tutup pemindai</string>
     <string name="camera">QR</string>
     <string name="camera_description">Pindai QR</string>
@@ -20,14 +20,14 @@
     <string name="connect">Sambungkan</string>
     <string name="connecting_to">Menyambungkan ke %1$s</string>
     <string name="edit_offline">Atur tombol tanpa menyambung</string>
-    <string name="error_address">Alamat PC belum lengkap. Ketik seperti yang tertulis di terminal PC.</string>
+    <string name="error_address">Alamat PC belum lengkap. Ketik seperti yang tampil di PC.</string>
     <string name="error_code">Kode sesi terdiri dari 4 angka</string>
-    <string name="error_unreachable">PC tidak menjawab. Pastikan server jalan, kabel atau WiFi tersambung, dan port %1$d diizinkan di Windows Firewall.</string>
-    <string name="error_unreachable_cable">PC tidak menjawab lewat kabel. Pastikan server jalan, kabelnya tercolok, dan USB debugging diizinkan di HP.</string>
+    <string name="error_unreachable">PC tidak menjawab. Pastikan HP dan PC tersambung lewat kabel atau WiFi yang sama, lalu buka Periksa masalah di PC.</string>
+    <string name="error_unreachable_cable">PC tidak menjawab lewat kabel. Cek kabelnya, lalu buka Periksa masalah di PC.</string>
     <string name="wait_seconds">%1$d detik</string>
     <string name="wait_minutes">%1$d menit %2$d detik</string>
-    <string name="refused_code">Kode sesi tidak cocok. Ketik kode terbaru yang tertulis di terminal PC.</string>
-    <string name="refused_version">Versi aplikasi dan server berbeda. Pasang APK dari folder proyek yang sama dengan servernya.</string>
+    <string name="refused_code">Kode sesi tidak cocok. Ketik kode yang tampil di PC sekarang.</string>
+    <string name="refused_version">Versi di HP dan PC berbeda. Buka Pasang ke HP di PC untuk memperbaruinya.</string>
     <string name="refused_tries">Terlalu banyak kode salah. Coba lagi dalam %1$s.</string>
     <string name="refused_replaced">Kontrol diambil alih HP lain. Sambungkan lagi untuk memakainya dari HP ini.</string>
 
@@ -105,7 +105,7 @@
     <string name="target_position" translatable="false">x %1$d, y %2$d</string>
     <string name="use_target">Pakai</string>
     <string name="capturing">Mengambil</string>
-    <string name="capture_failed">Screenshot gagal diambil. Pastikan HP dan MuMu tersambung ke server.</string>
+    <string name="capture_failed">Screenshot gagal diambil. Pastikan HP dan MuMu tersambung ke PC.</string>
     <string name="image_failed">Gambar tidak bisa dibaca</string>
     <string name="pick_again">Gambarnya belum terpakai. Pilih sekali lagi.</string>
 

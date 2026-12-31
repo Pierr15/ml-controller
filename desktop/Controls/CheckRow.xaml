@@ -1,0 +1,16 @@
+<UserControl x:Class="MlController.Controls.CheckRow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:MlController.Controls">
+    <Border x:Name="Back" Background="{StaticResource Card}" CornerRadius="22" MinHeight="44" Padding="20,0" Margin="0,0,0,8">
+        <DockPanel>
+            <c:Icon x:Name="Symbol" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0" />
+            <Button x:Name="Fix" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0" Margin="16,0,0,0" Click="OnFix" />
+            <TextBlock x:Name="Side" DockPanel.Dock="Right" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="16,0,0,0" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="Heading" Style="{StaticResource RowTitle}" />
+                <TextBlock x:Name="Help" Style="{StaticResource Body}" MaxWidth="440" HorizontalAlignment="Left" Margin="0,4,0,0" />
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</UserControl>

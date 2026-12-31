@@ -1,0 +1,53 @@
+<Window x:Class="MlController.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:MlController.Controls"
+        Title="ML Controller" Icon="/icon/ml-controller.ico"
+        Width="920" Height="600" MinHeight="420"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanMinimize"
+        Background="{StaticResource Page}" Foreground="{StaticResource Text}"
+        FontFamily="{StaticResource Outfit}" FontSize="14"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Ideal">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Border x:Name="Frame" BorderBrush="{StaticResource RaisedStrong}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40" />
+                <RowDefinition />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="212" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Grid.ColumnSpan="2">
+                <Button DockPanel.Dock="Right" Style="{StaticResource CaptionButton}" Click="OnClose" x:Name="CloseButton" AutomationProperties.Name="Tutup">
+                    <c:Icon Data="{StaticResource IconClose}" Size="16" />
+                </Button>
+                <Button DockPanel.Dock="Right" Style="{StaticResource CaptionButton}" Click="OnMinimize" AutomationProperties.Name="Kecilkan">
+                    <c:Icon Data="{StaticResource IconMinimize}" Size="16" />
+                </Button>
+                <Image Source="/icon/komet.png" Width="20" Height="20" Margin="14,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Style="{StaticResource Note}" Text="ML Controller" VerticalAlignment="Center" />
+            </DockPanel>
+
+            <DockPanel Grid.Row="1" Margin="12,12,12,16">
+                <TextBlock x:Name="VersionText" DockPanel.Dock="Bottom" Style="{StaticResource Note}" Margin="16,0" />
+                <StackPanel x:Name="Menu" />
+            </DockPanel>
+
+            <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource Base}" CornerRadius="20,0,0,0">
+                <Grid ClipToBounds="True">
+                    <!-- Dua lingkaran di belakang komet, seperti di ikon dan di aplikasi HP. -->
+                    <Canvas x:Name="Orbits">
+                        <Ellipse Canvas.Left="330" Canvas.Top="-270" Width="560" Height="560" Fill="{StaticResource OrbitOuter}" />
+                        <Ellipse Canvas.Left="420" Canvas.Top="-180" Width="380" Height="380" Fill="{StaticResource OrbitInner}" />
+                    </Canvas>
+                    <ContentControl x:Name="PageHost" Margin="32,28" Focusable="False" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>
