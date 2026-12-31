@@ -20,4 +20,7 @@ class SavedAddress(context: Context) {
             putString("kode", address.code)
         }
     }
+
+    /** Kode yang ditolak server tidak dicoba lagi; alamatnya tetap berguna. */
+    fun forgetCode() = prefs.edit { remove("kode") }
 }

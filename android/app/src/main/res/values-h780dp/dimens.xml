@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="key">72dp</dimen>
+    <dimen name="key_gap">10dp</dimen>
+    <dimen name="keypad_width">318dp</dimen>
+    <dimen name="code_height">72dp</dimen>
+    <dimen name="gap_fields">16dp</dimen>
+    <dimen name="gap_code">20dp</dimen>
+    <dimen name="gap_message">14dp</dimen>
+    <dimen name="camera_pad">15dp</dimen>
+</resources>

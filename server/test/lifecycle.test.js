@@ -13,12 +13,12 @@ test('server dihentikan saat jari ditahan: jari diangkat sebelum soket MuMu ditu
   const adb = new FakeAdb();
   await adb.listen();
   const emulator = new Emulator({ adb, serverFile: 'scrcpy-server-v3.3.4', retryMs: 20 });
-  const phones = new PhoneServer({ code: 'K7M2QX', emulator });
+  const phones = new PhoneServer({ code: '7305', emulator });
   const port = await phones.listen(0, '127.0.0.1');
   emulator.start();
   while (!emulator.ready) await once(emulator, 'status');
 
-  const phone = new WebSocket(`ws://127.0.0.1:${port}/?v=1&kode=K7M2QX`);
+  const phone = new WebSocket(`ws://127.0.0.1:${port}/?v=1&kode=7305`);
   await once(phone, 'open');
   phone.send(Buffer.from('0102' + '000000000000' + '00018000ffff', 'hex'));
   while (adb.touches.length < 2) await sleep(5);

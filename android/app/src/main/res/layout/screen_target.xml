@@ -18,22 +18,24 @@
     <LinearLayout
         android:layout_width="184dp"
         android:layout_height="match_parent"
-        android:background="@color/card"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="14dp">
 
         <!-- Digulir kalau ukuran font HP besar, supaya tombol di bawahnya tidak terdorong keluar layar. -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
+            android:fadingEdgeLength="16dp"
+            android:requiresFadingEdge="vertical"
             android:scrollbars="none">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingBottom="12dp">
+                android:paddingBottom="8dp">
 
                 <TextView
                     android:id="@+id/title"
@@ -46,6 +48,15 @@
                     tools:text="Tujuan S1" />
 
                 <TextView
+                    android:id="@+id/position"
+                    style="@style/Text.Value"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/accent"
+                    tools:text="x 1467, y 942" />
+
+                <TextView
                     android:id="@+id/hint"
                     style="@style/Text.Caption"
                     android:layout_width="match_parent"
@@ -53,60 +64,17 @@
                     android:layout_marginTop="8dp"
                     android:text="@string/target_hint" />
 
-                <TextView
-                    android:id="@+id/position"
-                    style="@style/Text.Value"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    tools:text="1467, 942" />
-
                 <include
                     android:id="@+id/ring"
                     layout="@layout/view_slider"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" />
+                    android:layout_marginTop="8dp" />
             </LinearLayout>
         </ScrollView>
 
-        <Button
-            android:id="@+id/capture"
-            style="@style/Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:text="@string/capture" />
-
-        <Button
-            android:id="@+id/pick"
-            style="@style/Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="8dp"
-            android:text="@string/pick_image" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="16dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/cancel"
-                style="@style/Button.Quiet"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:text="@string/cancel" />
-
-            <Button
-                android:id="@+id/use"
-                style="@style/Button.Primary"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:text="@string/use_target" />
-        </LinearLayout>
+        <include
+            android:id="@+id/actions"
+            layout="@layout/panel_actions" />
     </LinearLayout>
 </LinearLayout>

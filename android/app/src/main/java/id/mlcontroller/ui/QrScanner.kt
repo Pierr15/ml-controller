@@ -14,7 +14,7 @@ import id.mlcontroller.link.QrReader
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 
-/** Kamera belakang + pembaca QR. Berhenti sendiri mengikuti siklus hidup [activity]. */
+/** Kamera belakang + pembaca QR, dari [start] sampai [stop]. Selama itu mengikuti siklus hidup [activity]. */
 internal class QrScanner(
     private val activity: ComponentActivity,
     private val preview: PreviewView,
@@ -23,10 +23,16 @@ internal class QrScanner(
     private val reader = QrReader()
     private val analyzer = Executors.newSingleThreadExecutor()
     private var luminance = ByteArray(0)
+    private var provider: ProcessCameraProvider? = null
+
+    /** Naik di setiap [start] dan [stop]; kamera yang baru siap setelah pemindainya ditutup tidak dinyalakan. */
+    private var request = 0
 
     fun start(onFailed: () -> Unit) {
+        val ticket = ++request
         val pending = ProcessCameraProvider.getInstance(activity)
         pending.addListener({
+            if (ticket != request) return@addListener
             try {
                 bind(pending.get())
             } catch (_: ExecutionException) {
@@ -39,7 +45,16 @@ internal class QrScanner(
         }, activity.mainExecutor)
     }
 
-    fun shutdown() = analyzer.shutdown()
+    fun stop() {
+        request++
+        provider?.unbindAll()
+        provider = null
+    }
+
+    fun shutdown() {
+        request++
+        analyzer.shutdown()
+    }
 
     private fun bind(provider: ProcessCameraProvider) {
         val view = Preview.Builder().build().apply { surfaceProvider = preview.surfaceProvider }
@@ -52,6 +67,7 @@ internal class QrScanner(
             )
             .build()
         analysis.setAnalyzer(analyzer) { frame -> frame.use(::read) }
+        this.provider = provider
         provider.unbindAll()
         provider.bindToLifecycle(activity, CameraSelector.DEFAULT_BACK_CAMERA, view, analysis)
     }

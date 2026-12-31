@@ -11,7 +11,7 @@ import kotlin.math.sin
 
 /** Meniru foto QR di terminal gelap: QR berlatar terang di tengah layar hitam, difoto miring dan berderau. */
 class QrReaderTest {
-    private val url = "ws://192.168.42.100:8765/?v=1&kode=K7M2QX&lain=192.168.1.3,192.168.137.1"
+    private val url = "ws://192.168.42.100:8765/?v=1&kode=0427&lain=192.168.1.3,192.168.137.1"
     private val width = 1280
     private val height = 720
     private val stride = 1344
@@ -59,6 +59,6 @@ class QrReaderTest {
     fun `hasil bacaan langsung menjadi alamat server`() {
         val address = ServerAddress.fromQr(read(photo(url, 9f, -4.0, 25, 225))!!)
         assertEquals(listOf("192.168.42.100", "192.168.1.3", "192.168.137.1"), address?.hosts)
-        assertEquals("K7M2QX", address?.code)
+        assertEquals("0427", address?.code)
     }
 }

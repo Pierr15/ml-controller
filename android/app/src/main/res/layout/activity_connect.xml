@@ -1,136 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:clipToPadding="false"
-    android:fillViewport="true"
-    android:scrollbars="none">
+    android:background="@drawable/bg_orbit">
 
-    <LinearLayout
+    <!-- Jarak ke bilah sistem ditambahkan di sini, supaya latar dan pemindai tetap sampai ke tepi. -->
+    <id.mlcontroller.ui.FittingScrollView
+        android:id="@+id/content"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <TextView
-            style="@style/Text.Title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:accessibilityHeading="true"
-            android:text="@string/connect_title" />
-
-        <TextView
-            style="@style/Text.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/connect_hint" />
-
-        <FrameLayout
-            android:id="@+id/scanner"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="24dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_card"
-            android:clipToOutline="true"
-            android:minHeight="240dp">
-
-            <include layout="@layout/view_scanner" />
-        </FrameLayout>
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="@dimen/keypad_width"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:layout_gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="20dp">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+            <include
+                android:id="@+id/fields"
+                layout="@layout/connect_fields" />
 
-                <TextView
-                    style="@style/Text.Caption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:labelFor="@id/address"
-                    android:text="@string/field_address" />
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
-                <EditText
-                    android:id="@+id/address"
-                    style="@style/Field"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="4dp"
-                    android:hint="@string/field_address_example"
-                    android:imeOptions="actionNext|flagNoExtractUi"
-                    android:importantForAutofill="no"
-                    android:inputType="textUri" />
-            </LinearLayout>
+            <include
+                android:id="@+id/keypad"
+                layout="@layout/keypad" />
 
-            <LinearLayout
-                android:layout_width="96dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:orientation="vertical">
-
-                <TextView
-                    style="@style/Text.Caption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:labelFor="@id/code"
-                    android:text="@string/field_code" />
-
-                <EditText
-                    android:id="@+id/code"
-                    style="@style/Field"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="4dp"
-                    android:hint="@string/field_code_example"
-                    android:imeOptions="actionGo|flagNoExtractUi"
-                    android:importantForAutofill="no"
-                    android:inputType="textCapCharacters|textVisiblePassword"
-                    android:maxLength="6" />
-            </LinearLayout>
+            <Button
+                android:id="@+id/edit_offline"
+                style="@style/Button.Quiet"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:text="@string/edit_offline"
+                android:textColor="@color/text_secondary" />
         </LinearLayout>
+    </id.mlcontroller.ui.FittingScrollView>
 
-        <TextView
-            style="@style/Text.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/address_usb" />
+    <FrameLayout
+        android:id="@+id/scanner"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/scanner"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone">
 
-        <TextView
-            android:id="@+id/message"
-            style="@style/Text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:accessibilityLiveRegion="polite"
-            android:textColor="@color/danger"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/connect"
-            style="@style/Button.Primary"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="16dp"
-            android:text="@string/connect"
-            android:textSize="15sp" />
-
-        <Button
-            android:id="@+id/edit_offline"
-            style="@style/Button.Quiet"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="4dp"
-            android:text="@string/edit_offline" />
-
-    </LinearLayout>
-</ScrollView>
+        <include layout="@layout/view_scanner" />
+    </FrameLayout>
+</FrameLayout>

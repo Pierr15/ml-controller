@@ -35,7 +35,7 @@ export function renderPairing({ url, addresses, port, code }) {
     ...rows,
     `  ${'Kode'.padEnd(8)}${code}`,
     '',
-    '  Pindai QR dari aplikasi ML Controller, atau ketik alamat dan kode di atas.',
+    '  Ketik alamat dan kode di aplikasi ML Controller, atau pindai QR.',
     '  Ctrl+C untuk berhenti.',
     '',
   ].join('\n');

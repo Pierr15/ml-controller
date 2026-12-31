@@ -13,7 +13,7 @@
 
         <TextView
             android:id="@+id/title"
-            style="@style/Text.Secondary"
+            style="@style/Text"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -27,9 +27,11 @@
             tools:text="1,00×" />
     </LinearLayout>
 
+    <!-- Bidang sentuhnya 44dp, tetapi hanya menempati 36dp supaya panelnya tetap muat. -->
     <SeekBar
         android:id="@+id/bar"
         style="@style/Slider"
         android:layout_width="match_parent"
-        android:layout_height="32dp" />
+        android:layout_height="44dp"
+        android:layout_marginVertical="-4dp" />
 </LinearLayout>

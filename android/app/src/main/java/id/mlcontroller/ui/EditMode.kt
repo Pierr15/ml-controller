@@ -8,7 +8,6 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
-import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -90,17 +89,14 @@ internal class EditMode(
         // Di layar sempit, tulisannya saja, supaya bilahnya tidak menutupi tombol di sudut.
         val screen = activity.resources.configuration
         if (max(screen.screenWidthDp, screen.screenHeightDp) < PadView.WIDE_SCREEN_DP) {
-            for (button in listOf(ui.add, ui.detect, ui.background, ui.reset)) {
+            for (button in listOf(ui.add, ui.detect, ui.background, ui.more)) {
                 button.setCompoundDrawablesRelative(null, null, null, null)
             }
         }
         ui.add.setOnClickListener(::askNewKind)
         ui.detect.setOnClickListener { openDetect() }
         ui.background.setOnClickListener { toggleBackgroundPanel() }
-        ui.reset.setOnClickListener {
-            edit { reset(DefaultLayout.create(ui.pad.width, ui.pad.height)) }
-            showSelection()
-        }
+        ui.more.setOnClickListener(::showMore)
         ui.cancel.setOnClickListener { askLeave() }
         ui.save.setOnClickListener { save() }
         bindControlPanel()
@@ -189,7 +185,6 @@ internal class EditMode(
             change { it.copy(kind = chosen) }
         }
         markTarget.setOnClickListener { editor?.selected?.let(::openTargetOf) }
-        markCancel.setOnClickListener { openCancelArea() }
         delete.setOnClickListener {
             edit { removeSelected() }
             showSelection()
@@ -215,8 +210,11 @@ internal class EditMode(
         ui.backgroundPanel.root.isVisible = false
         ui.controlPanel.root.isVisible = control != null
         if (control != null) {
-            val side = if (control.x < 0.5f) Gravity.END else Gravity.START
-            ui.controlPanel.root.updateLayoutParams<FrameLayout.LayoutParams> { gravity = side }
+            val onRight = control.x < 0.5f
+            ui.controlPanel.root.updateLayoutParams<FrameLayout.LayoutParams> {
+                gravity = if (onRight) Gravity.END else Gravity.START
+            }
+            ui.controlPanel.root.setBackgroundResource(if (onRight) R.drawable.bg_panel_end else R.drawable.bg_panel_start)
             fillControlPanel(control)
         }
         arrangeToolbar()
@@ -255,44 +253,55 @@ internal class EditMode(
         val control = editor?.selected ?: return
         val drags = control.kind == ControlKind.DRAG
         dragOptions.isVisible = drags
-        markCancel.isVisible = drags
         val reachable = ui.pad.canReachCancel(control, layout)
         cancelNote.setText(if (reachable) R.string.cancel_reachable else R.string.cancel_unreachable)
-        cancelNote.setTextColor(activity.getColor(if (reachable) R.color.text_secondary else R.color.danger))
+        cancelNote.setTextColor(activity.getColor(if (reachable) R.color.text_secondary else R.color.danger_text))
     }
 
     private fun askNewKind(anchor: View) {
-        PopupMenu(activity, anchor).apply {
-            menu.add(0, ControlKind.DRAG.ordinal, 0, R.string.kind_drag)
-            menu.add(0, ControlKind.TAP.ordinal, 1, R.string.kind_tap)
-            menu.add(0, ControlKind.JOYSTICK.ordinal, 2, R.string.kind_joystick)
-            setOnMenuItemClickListener {
-                openTargetOfNew(ControlKind.entries[it.itemId])
-                true
-            }
-        }.show()
+        val kinds = listOf(
+            ControlKind.DRAG to R.string.kind_drag,
+            ControlKind.TAP to R.string.kind_tap,
+            ControlKind.JOYSTICK to R.string.kind_joystick,
+        )
+        showMenu(anchor, widthDp = 176, kinds.map { (kind, name) -> MenuItem(name) { openTargetOfNew(kind) } })
+    }
+
+    /** Yang jarang dipakai, dan berlaku untuk seluruh layout. */
+    private fun showMore(anchor: View) = showMenu(
+        anchor, widthDp = 304,
+        listOf(
+            MenuItem(R.string.cancel_area, R.drawable.ic_cancel_area, R.string.cancel_area_note, ::openCancelArea),
+            MenuItem(R.string.reset, R.drawable.ic_reset, R.string.reset_note, ::askReset),
+        ),
+    )
+
+    private fun askReset() = activity.confirm(
+        R.string.reset_question, R.string.reset_yes, R.string.no, explained = R.string.reset_explained,
+    ) {
+        edit { reset(DefaultLayout.create(ui.pad.width, ui.pad.height)) }
+        showSelection()
     }
 
     // ---- latar ----
 
     private fun bindBackgroundPanel() = with(ui.backgroundPanel) {
-        kind.setOnCheckedChangeListener { _, checked ->
-            // Tanpa editor, perubahan ini datang dari Android yang memulihkan isi layar.
-            if (binding || editor == null) return@setOnCheckedChangeListener
-            val chosen = when (checked) {
-                R.id.kind_live -> BackgroundKind.LIVE
-                R.id.kind_screenshot -> BackgroundKind.SCREENSHOT
-                R.id.kind_custom -> BackgroundKind.CUSTOM
-                else -> BackgroundKind.BLACK
-            }
+        for ((chosen, button) in kindButtons()) button.setOnClickListener {
             changeBackground { it.copy(kind = chosen) }
-            showImageOptions(chosen)
+            showBackgroundKind(chosen)
             if (chosen == BackgroundKind.CUSTOM && !app.images.hasCustom) pickCustom()
         }
         capture.setOnClickListener { captureScreenshot() }
-        pick.setOnClickListener {
-            if (kind.checkedRadioButtonId == R.id.kind_custom) pickCustom() else pickScreenshot()
-        }
+        pick.setOnClickListener { if (kindCustom.isChecked) pickCustom() else pickScreenshot() }
+    }
+
+    private fun kindButtons() = with(ui.backgroundPanel) {
+        mapOf(
+            BackgroundKind.BLACK to kindBlack,
+            BackgroundKind.LIVE to kindLive,
+            BackgroundKind.SCREENSHOT to kindScreenshot,
+            BackgroundKind.CUSTOM to kindCustom,
+        )
     }
 
     private fun changeBackground(change: (PadBackground) -> PadBackground) {
@@ -311,21 +320,12 @@ internal class EditMode(
         arrangeToolbar()
         if (!opening) return
 
-        binding = true
-        ui.backgroundPanel.kind.check(
-            when (background.kind) {
-                BackgroundKind.BLACK -> R.id.kind_black
-                BackgroundKind.LIVE -> R.id.kind_live
-                BackgroundKind.SCREENSHOT -> R.id.kind_screenshot
-                BackgroundKind.CUSTOM -> R.id.kind_custom
-            },
-        )
         dimRow.set(background.dim)
-        binding = false
-        showImageOptions(background.kind)
+        showBackgroundKind(background.kind)
     }
 
-    private fun showImageOptions(kind: BackgroundKind) {
+    private fun showBackgroundKind(kind: BackgroundKind) {
+        for ((each, button) in kindButtons()) button.isChecked = each == kind
         ui.backgroundPanel.imageOptions.isVisible = kind != BackgroundKind.BLACK
         ui.backgroundPanel.liveNote.isVisible = kind == BackgroundKind.LIVE
         ui.backgroundPanel.capture.isVisible = kind == BackgroundKind.SCREENSHOT
@@ -373,10 +373,10 @@ internal class EditMode(
 
     private fun bindTargetScreen() = with(ui.targetScreen) {
         picker.onMoved = ::showPosition
-        capture.setOnClickListener { captureScreenshot(activity.knownAspect) }
-        pick.setOnClickListener { pickScreenshot(activity.knownAspect) }
-        cancel.setOnClickListener { closeTarget() }
-        use.setOnClickListener {
+        actions.capture.setOnClickListener { captureScreenshot(activity.knownAspect) }
+        actions.pick.setOnClickListener { pickScreenshot(activity.knownAspect) }
+        actions.cancel.setOnClickListener { closeTarget() }
+        actions.use.setOnClickListener {
             onTargetChosen?.invoke(picker.targetX, picker.targetY, picker.ring ?: 0f)
             closeTarget()
         }
@@ -507,7 +507,7 @@ internal class EditMode(
     }
 
     private fun showCapturing(busy: Boolean) {
-        for (button in listOf(ui.targetScreen.capture, ui.backgroundPanel.capture)) {
+        for (button in listOf(ui.targetScreen.actions.capture, ui.backgroundPanel.capture)) {
             button.isEnabled = !busy
             button.setText(if (busy) R.string.capturing else R.string.capture)
         }

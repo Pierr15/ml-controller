@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keypad: empat tuts dan tiga celah selebar isian di atasnya. -->
+    <dimen name="key">62dp</dimen>
+    <dimen name="key_gap">8dp</dimen>
+    <dimen name="keypad_width">272dp</dimen>
+    <dimen name="code_height">64dp</dimen>
+    <dimen name="field_height">60dp</dimen>
+    <dimen name="gap_fields">14dp</dimen>
+    <dimen name="gap_code">16dp</dimen>
+    <dimen name="gap_message">12dp</dimen>
+    <dimen name="camera_pad">10dp</dimen>
+</resources>

@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Dirancang muat di layar setinggi 360dp; hanya bergulir kalau ukuran huruf HP dibesarkan. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="272dp"
     android:layout_height="match_parent"
-    android:background="@color/card"
+    android:background="@drawable/bg_panel_start"
     android:clickable="true"
-    android:clipToPadding="false"
+    android:fillViewport="true"
     android:focusable="false"
     android:scrollbars="none">
 
@@ -12,13 +13,19 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp">
 
+        <!-- Paling atas, karena papan ketik Android menutupi bagian bawah panel. -->
         <LinearLayout
+            android:id="@+id/label_box"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
+            android:addStatesFromChildren="true"
+            android:background="@drawable/bg_field"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="18dp">
 
             <TextView
                 style="@style/Text.Secondary"
@@ -32,8 +39,7 @@
                 style="@style/Field"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_marginStart="16dp"
-                android:fontFamily="@font/plex_sans"
+                android:layout_marginStart="14dp"
                 android:imeOptions="actionDone|flagNoExtractUi|flagNoFullscreen"
                 android:importantForAutofill="no"
                 android:inputType="text|textNoSuggestions" />
@@ -42,21 +48,22 @@
         <RadioGroup
             android:id="@+id/kind"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="12dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
             android:background="@drawable/bg_track"
             android:orientation="horizontal"
-            android:padding="4dp">
+            android:padding="2dp">
 
             <RadioButton
                 android:id="@+id/kind_joystick"
                 style="@style/Segment"
+                android:layout_weight="1"
                 android:text="@string/kind_joystick" />
 
             <RadioButton
                 android:id="@+id/kind_drag"
                 style="@style/Segment"
-                android:layout_weight="1.2"
+                android:layout_weight="1.25"
                 android:text="@string/kind_drag" />
 
             <RadioButton
@@ -71,7 +78,7 @@
             layout="@layout/view_slider"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" />
+            android:layout_marginTop="10dp" />
 
         <LinearLayout
             android:id="@+id/drag_options"
@@ -84,49 +91,48 @@
                 layout="@layout/view_slider"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="10dp" />
 
             <TextView
                 android:id="@+id/cancel_note"
                 style="@style/Text.Caption"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:minHeight="34dp" />
         </LinearLayout>
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="8dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="12dp"
+            android:layout_height="44dp"
             android:baselineAligned="false"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/mark_target"
-                style="@style/Button.Secondary"
+                style="@style/Button.Secondary.Fit"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1.2"
-                android:paddingHorizontal="8dp"
+                android:layout_weight="1"
+                android:drawableStart="@drawable/ic_target"
                 android:text="@string/target" />
 
             <Button
-                android:id="@+id/mark_cancel"
+                android:id="@+id/delete"
                 style="@style/Button.Secondary"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:paddingHorizontal="8dp"
-                android:text="@string/cancel_area" />
+                android:drawableStart="@drawable/ic_trash"
+                android:drawableTint="@color/danger_text"
+                android:text="@string/delete"
+                android:textColor="@color/danger_text" />
         </LinearLayout>
-
-        <Button
-            android:id="@+id/delete"
-            style="@style/Button.Quiet"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="8dp"
-            android:text="@string/delete"
-            android:textColor="@color/danger" />
     </LinearLayout>
 </ScrollView>

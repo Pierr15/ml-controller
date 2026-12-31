@@ -119,7 +119,9 @@ test('USB debugging tampil setelah tethering dan sebelum WiFi, di terminal dan d
     { address: '192.168.1.3', kind: 'wifi' }, { address: '127.0.0.1', kind: 'debug' }, { address: '192.168.42.7', kind: 'usb' },
   ]);
   assert.deepEqual(addresses.map((entry) => entry.kind), ['usb', 'debug', 'wifi']);
-  const url = pairingUrl(addresses.slice(1), 8765, 'K7M2QX');
-  assert.equal(url, 'ws://127.0.0.1:8765/?v=1&kode=K7M2QX&lain=192.168.1.3');
-  assert.match(renderPairing({ url, addresses, port: 8765, code: 'K7M2QX' }), /127\.0\.0\.1:8765\s+USB debugging\n/);
+  const url = pairingUrl(addresses.slice(1), 8765, '7305');
+  assert.equal(url, 'ws://127.0.0.1:8765/?v=1&kode=7305&lain=192.168.1.3');
+  const text = renderPairing({ url, addresses, port: 8765, code: '7305' });
+  assert.match(text, /127\.0\.0\.1:8765\s+USB debugging\n/);
+  assert.match(text, /Kode\s+7305\n/);
 });

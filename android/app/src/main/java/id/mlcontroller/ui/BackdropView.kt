@@ -34,7 +34,7 @@ class BackdropView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private val outline = Paint().apply {
         style = Paint.Style.STROKE
         strokeWidth = resources.displayMetrics.density
-        color = context.getColor(R.color.raised_strong)
+        color = context.getColor(R.color.screen_frame)
     }
     private val source = Rect()
     private val target = RectF()

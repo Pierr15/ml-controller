@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
@@ -19,14 +20,16 @@ import id.mlcontroller.R
 import id.mlcontroller.databinding.ActivityControllerBinding
 import id.mlcontroller.link.LinkState
 import id.mlcontroller.link.PcLink
+import id.mlcontroller.link.Refusal
 import id.mlcontroller.pad.BackgroundKind
 import id.mlcontroller.pad.DefaultLayout
 import id.mlcontroller.pad.PadBackground
 import id.mlcontroller.pad.PadLayout
+import id.mlcontroller.store.BarPlacement
 import id.mlcontroller.store.SavedAddress
 import org.json.JSONException
 
-/** Layar bermain: tombol di seluruh layar, delay di tengah atas, dan pintu masuk ke mode edit dan Layar ML. */
+/** Layar bermain: tombol di seluruh layar, bilah kontrol, dan pintu masuk ke mode edit dan Layar ML. */
 class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listener {
     private val app get() = application as MlcApp
     private val link get() = app.link
@@ -35,6 +38,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
     private lateinit var editMode: EditMode
     private lateinit var screenMode: ScreenMode
     private lateinit var live: LiveScreen
+    private lateinit var bar: ControlBar
 
     /** Null sampai pemakai menyimpan; selama itu layout awal mengikuti ukuran layar. */
     private var saved: PadLayout? = null
@@ -102,15 +106,17 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         editMode = EditMode(this, ui, app)
         screenMode = ScreenMode(this, ui, app)
         live = LiveScreen(ui, link, window, ::onLiveChanged)
+        bar = ControlBar(
+            ui, BarPlacement(this),
+            onScreen = { useScreenMode(true) }, onEdit = { startEditing() }, onDisconnect = ::askDisconnect,
+        )
         ui.pad.listener = this
         ui.pad.onSized = { width, height -> ui.pad.post { onPadSized(width, height) } }
-        ui.wholeScreen.setOnClickListener { useScreenMode(true) }
         ui.buttons.setOnClickListener { useScreenMode(false) }
-        ui.edit.setOnClickListener { startEditing() }
-        ui.disconnect.setOnClickListener { askDisconnect() }
         onBackPressedDispatcher.addCallback(this) {
             when {
                 editMode.active -> editMode.goBack()
+                bar.close() -> Unit
                 screenMode.active -> useScreenMode(false)
                 else -> askDisconnect()
             }
@@ -134,10 +140,12 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         wifiLock?.release()
         if (link.listener === this) link.listener = null
         playable = false
+        bar.close()
         arrangeLive()
         screenMode.onHidden()
         // Saat ditutup lewat tombol Putuskan, koneksi sudah diurus; di sini hanya untuk aplikasi diminimalkan.
-        if (!isFinishing) link.pause()
+        // Penolakan dibiarkan, supaya layar sambungkan masih bisa menjelaskannya setelah mode edit ditutup.
+        if (!isFinishing && link.state !is LinkState.Refused) link.pause()
         super.onStop()
     }
 
@@ -155,6 +163,12 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         }
     }
 
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val handled = super.dispatchTouchEvent(event)
+        bar.closeIfOutside(event)
+        return handled
+    }
+
     // ---- layout ----
 
     private fun onPadSized(width: Int, height: Int) {
@@ -162,6 +176,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         if (width <= height || editMode.active) return
         useLayout(saved ?: DefaultLayout.create(width, height))
         placeScreen()
+        bar.placeAside()
 
         val unfinished = restoredEdit
         restoredEdit = null
@@ -184,13 +199,12 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         if (result != null) saved = result
         arrangeBars()
         layout?.let { useLayout(result ?: it) }
-        if (editOnly || link.state is LinkState.Refused) finish()
+        // Off berarti kodenya sudah ditolak sebelum aplikasi ini dimatikan sistem; tidak ada yang akan menyambung lagi.
+        if (editOnly || link.state is LinkState.Refused || link.state == LinkState.Off) finish()
     }
 
-    /** Di mode Layar ML, bilah atas akan menutupi layar ML, jadi hanya muncul selama MuMu belum terjangkau. */
     private fun arrangeBars() {
-        ui.statusBar.isVisible = !editMode.active && !(screenMode.active && playable)
-        ui.statusActions.isVisible = !screenMode.active
+        bar.arrange(playing = !editMode.active, wholeScreen = screenMode.active, reachable = playable)
         ui.screenTools.isVisible = screenMode.active
     }
 
@@ -307,6 +321,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
                 if (state.attempt > HINT_AFTER_ATTEMPTS) getString(R.string.status_reconnect_hint) else null,
             )
             is LinkState.Refused -> {
+                if (state.reason == Refusal.WRONG_CODE) SavedAddress(this).forgetCode()
                 showStatus(R.string.status_offline, R.color.danger)
                 // Alasannya ditampilkan di layar sambungkan. Layout yang sedang ditata tidak dibuang.
                 if (!editMode.active && restoredEdit == null) finish()
@@ -335,12 +350,13 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
     private fun showDelay() {
         val ms = delayMs ?: return
         val text = getString(R.string.status_delay, ms)
-        for (view in listOf(ui.statusText, ui.screenDelay)) {
+        ui.sideHandle.slow = ms > SLOW_MS
+        for (view in listOf(ui.statusText, ui.sideDelay, ui.screenDelay)) {
             // Mengganti teks menggambar ulang lapisan di atas video, dan kabar ini datang dua kali per detik.
             if (view.text.toString() == text) continue
             view.text = text
             view.contentDescription = getString(R.string.status_delay_description, ms)
-            view.setTextColor(getColor(if (ms > SLOW_MS) R.color.danger else R.color.text))
+            view.setTextColor(getColor(if (ms > SLOW_MS) R.color.danger_text else R.color.text))
         }
     }
 
@@ -352,6 +368,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         ui.statusDetail.text = detail
         ui.statusDetail.isVisible = !detail.isNullOrEmpty()
         ui.screenDelay.text = null
+        ui.sideDelay.text = null
     }
 
     private fun useAspect(width: Int, height: Int) {

@@ -5,10 +5,10 @@ Satu koneksi WebSocket untuk kontrol, dan satu lagi selama video layar ML terlih
 ## Alamat dan kode sesi
 
 ```
-ws://192.168.42.100:8765/?v=1&kode=K7M2QX&lain=192.168.1.3
+ws://192.168.42.100:8765/?v=1&kode=0427&lain=192.168.1.3
 ```
 
-Teks inilah isi QR. `v` adalah versi protokol, `kode` kode sesi acak yang dibuat setiap kali server dijalankan, dan `lain` alamat IP lain milik PC (port sama). HP mengetes semua alamat sekaligus lewat TCP. Alamat pertama (USB kalau ada) diberi waktu 150 ms lebih dulu; setelah itu dipakai alamat paling awal di daftar yang sudah menjawab.
+Teks inilah isi QR. `v` adalah versi protokol, `kode` kode sesi 4 angka yang dibuat acak setiap kali server dijalankan (nol di depan ikut dihitung), dan `lain` alamat IP lain milik PC (port sama). HP mengetes semua alamat sekaligus lewat TCP. Alamat pertama (USB kalau ada) diberi waktu 150 ms lebih dulu; setelah itu dipakai alamat paling awal di daftar yang sudah menjawab.
 
 Koneksi yang ditolak dijawab sebelum WebSocket terbentuk:
 
@@ -16,9 +16,12 @@ Koneksi yang ditolak dijawab sebelum WebSocket terbentuk:
 |---|---|
 | 400 | alamat permintaan tidak bisa dibaca |
 | 401 | kode sesi salah |
+| 403 | permintaannya membawa header `Origin`, jadi datang dari halaman web, bukan aplikasi HP |
 | 409 | `/video` diminta tanpa HP yang tersambung, atau server tidak punya video |
 | 426 | versi protokol tidak cocok |
-| 429 | lima kode salah dari alamat itu; diblokir 30 detik |
+| 429 | lima kode salah dari alamat itu; header `Retry-After` berisi sisa blokirnya dalam detik |
+
+Karena kodenya hanya 4 angka, blokirnya memanjang setiap terulang: 30 detik, 1, 2, 4, 8, lalu 10 menit. Hitungannya hilang setelah kode benar atau satu jam tanpa salah. Untuk alamat loopback (USB debugging) blokirnya selalu 30 detik.
 
 ## Pesan biner
 
@@ -63,7 +66,7 @@ HP → PC:
 ## Video
 
 ```
-ws://192.168.42.100:8765/video?v=1&kode=K7M2QX
+ws://192.168.42.100:8765/video?v=1&kode=0427
 ```
 
 HP membuka koneksi ini hanya kalau `halo` berisi `"video":true`; server versi lama akan mengiranya HP baru. Server menjalankan proses scrcpy-server kedua selama koneksi ini terbuka, jadi kegagalan video tidak memutus kontrol. Ukurannya dikirim dulu, lalu paket videonya:

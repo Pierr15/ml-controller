@@ -1,19 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Netral grafit. Aksen diambil dari sabit emas di sekeliling ikon skill ML. -->
-    <color name="page">#141415</color>
-    <color name="card">#19191B</color>
-    <color name="raised">#232325</color>
-    <color name="raised_strong">#38383B</color>
-    <color name="hairline">#1AEDEDED</color>
-    <color name="ripple">#24EDEDED</color>
+    <!-- Diambil dari ikon aplikasi: malam, dua lingkaran di belakang komet, ekor, dan kepalanya. -->
+    <color name="page">#0B1030</color>
+    <color name="card">#141A4A</color>
+    <color name="raised">#212A70</color>
+    <color name="raised_strong">#34409A</color>
+    <color name="ring">#6573D6</color>
+    <color name="orbit_outer">#10163D</color>
+    <color name="orbit_inner">#151C4E</color>
 
-    <color name="text">#EDEDED</color>
-    <color name="text_secondary">#A1A1A6</color>
-    <color name="text_muted">#8B8B91</color>
+    <color name="text">#FFFFFF</color>
+    <color name="text_secondary">#B9C1EE</color>
+    <color name="text_muted">#B9C1EE</color>
 
-    <color name="accent">#DFC469</color>
-    <color name="on_accent">#1A1608</color>
-    <color name="danger">#F0696D</color>
-    <color name="positive">#4CC38A</color>
+    <color name="accent">#2FF3E0</color>
+    <color name="accent_pressed">#1FCDBD</color>
+    <color name="on_accent">#0B1030</color>
+    <color name="positive">#2FF3E0</color>
+    <!-- danger untuk garis dan bidang; tulisannya memakai danger_text, yang cukup terang di atas biru. -->
+    <color name="danger">#FF3D6E</color>
+    <color name="danger_pressed">#E0305C</color>
+    <color name="danger_text">#FF94AE</color>
+    <color name="tail_middle">#FF8A3D</color>
+    <color name="tail_inner">#FFD23F</color>
+
+    <!-- Lapisan di atas video dan gambar. -->
+    <color name="bar">#EB0B1030</color>
+    <color name="scrim">#C7050818</color>
+    <color name="scanner">#050818</color>
+
+    <!-- Tombol permainan dan bingkai layar ML tetap netral, tidak ikut tema. -->
+    <color name="pad_ink">#EDEDED</color>
+    <color name="screen_frame">#38383B</color>
 </resources>

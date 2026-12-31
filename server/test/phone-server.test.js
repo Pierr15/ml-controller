@@ -7,7 +7,8 @@ import WebSocket from 'ws';
 import { CLOSE_REPLACED, PhoneServer } from '../src/phone-server.js';
 import { CodeGuard } from '../src/session.js';
 
-const CODE = 'K7M2QX';
+const CODE = '0427';
+const WRONG = '7305';
 const DOWN = 0;
 const UP = 1;
 const MOVE = 2;
@@ -36,8 +37,8 @@ class Phone {
   texts = [];
   binaries = [];
 
-  constructor(port, { kode = CODE, v = 1, path = '/' } = {}) {
-    this.ws = new WebSocket(`ws://127.0.0.1:${port}${path}?v=${v}&kode=${kode}`);
+  constructor(port, { kode = CODE, v = 1, path = '/', origin } = {}) {
+    this.ws = new WebSocket(`ws://127.0.0.1:${port}${path}?v=${v}&kode=${kode}`, { origin });
     this.ws.on('message', (data, isBinary) => {
       if (isBinary) this.binaries.push(data);
       else this.texts.push(JSON.parse(data));
@@ -48,6 +49,7 @@ class Phone {
     this.status = new Promise((resolve) => {
       this.ws.on('open', () => resolve(101));
       this.ws.on('unexpected-response', (_req, res) => {
+        this.retryAfter = res.headers['retry-after'];
         res.resume();
         resolve(res.statusCode);
       });
@@ -97,12 +99,12 @@ test('kode benar diterima dan langsung mendapat keadaan MuMu', async () => {
   assert.deepEqual(phone.texts[0], { tipe: 'halo', versi: 1, video: false, mumu: { siap: true, lebar: 1920, tinggi: 1080 } });
 });
 
-test('kode dengan huruf kecil tetap diterima', async () => {
-  assert.equal(await new Phone(port, { kode: CODE.toLowerCase() }).status, 101);
+test('kode dengan spasi di ujungnya tetap diterima', async () => {
+  assert.equal(await new Phone(port, { kode: `${CODE}%20` }).status, 101);
 });
 
-test('kode salah, kosong, atau kepanjangan ditolak 401 dan tidak pernah tersambung', async () => {
-  for (const kode of ['SALAH1', '', `${CODE}A`]) {
+test('kode salah, kosong, tanpa nol di depan, atau kepanjangan ditolak 401 dan tidak pernah tersambung', async () => {
+  for (const kode of [WRONG, '', CODE.slice(1), `${CODE}0`]) {
     assert.equal(await new Phone(port, { kode }).status, 401, `kode "${kode}"`);
   }
   assert.equal(server.connected, false);
@@ -115,10 +117,41 @@ test('versi protokol lain ditolak 426', async () => {
 test('lima kode salah memblokir alamat itu, juga untuk kode yang benar', async () => {
   await server.close();
   let now = 0;
-  await startServer({ guard: new CodeGuard({ maxFailures: 5, blockMs: 30_000, now: () => now }) });
-  for (let i = 0; i < 5; i++) assert.equal(await new Phone(port, { kode: 'SALAH1' }).status, 401);
+  await startServer({ guard: new CodeGuard({ now: () => now }) });
+  for (let i = 0; i < 5; i++) assert.equal(await new Phone(port, { kode: WRONG }).status, 401);
   assert.equal(await new Phone(port).status, 429);
-  now = 30_001;
+  now = 29_999;
+  assert.equal(await new Phone(port).status, 429);
+  now = 30_000;
+  assert.equal(await new Phone(port).status, 101);
+});
+
+test('lama tunggu dikirim di Retry-After dan di peristiwa rejected, dibulatkan ke atas', async () => {
+  await server.close();
+  let blockedMs = 0;
+  await startServer({ guard: { blockedFor: () => blockedMs, fail() {}, clear() {} } });
+  const rejected = [];
+  server.on('rejected', (...event) => rejected.push(event));
+
+  const wrong = new Phone(port, { kode: WRONG });
+  assert.equal(await wrong.status, 401);
+  assert.equal(wrong.retryAfter, undefined);
+  for (const [ms, seconds] of [[60_000, 60], [59_001, 60], [1, 1]]) {
+    blockedMs = ms;
+    const phone = new Phone(port);
+    assert.equal(await phone.status, 429);
+    assert.equal(phone.retryAfter, String(seconds));
+  }
+  assert.deepEqual(rejected, [
+    ['127.0.0.1', 401, 0], ['127.0.0.1', 429, 60], ['127.0.0.1', 429, 60], ['127.0.0.1', 429, 1],
+  ]);
+});
+
+test('halaman web di peramban ditolak 403, juga dengan kode yang benar, dan tidak dihitung salah', async () => {
+  for (let i = 0; i < 6; i++) {
+    assert.equal(await new Phone(port, { origin: 'https://contoh.id', kode: WRONG }).status, 403);
+  }
+  assert.equal(await new Phone(port, { origin: 'null' }).status, 403);
   assert.equal(await new Phone(port).status, 101);
 });
 
@@ -344,9 +377,15 @@ test('video ditolak tanpa kode yang benar, tanpa HP, dan di server tanpa video',
   assert.equal(await new Phone(port, { path: '/video' }).status, 409, 'server tanpa video');
 
   const { videos, phone } = await startWithVideo();
-  assert.equal(await new Phone(port, { path: '/video', kode: 'SALAH1' }).status, 401);
+  assert.equal(await new Phone(port, { path: '/video', kode: WRONG }).status, 401);
   assert.deepEqual(videos, []);
   assert.equal(phone.ws.readyState, WebSocket.OPEN);
+});
+
+test('kode yang ditebak lewat /video ikut dihitung dan diblokir', async () => {
+  for (let i = 0; i < 5; i++) assert.equal(await new Phone(port, { path: '/video', kode: WRONG }).status, 401);
+  assert.equal(await new Phone(port, { path: '/video' }).status, 429);
+  assert.equal(await new Phone(port).status, 429);
 });
 
 test('video berhenti saat penontonnya pergi, HP putus, atau penonton baru datang', async () => {

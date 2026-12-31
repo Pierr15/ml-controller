@@ -25,7 +25,7 @@ internal class PadPainter(context: Context) {
     }
 
     private val density = context.resources.displayMetrics.density
-    private val ink = context.getColor(R.color.text)
+    private val ink = context.getColor(R.color.pad_ink)
     private val accent = context.getColor(R.color.accent)
     private val onAccent = context.getColor(R.color.on_accent)
     private val danger = context.getColor(R.color.danger)

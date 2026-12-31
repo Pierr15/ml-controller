@@ -8,35 +8,23 @@ import android.view.View
 import id.mlcontroller.R
 import kotlin.math.min
 
-/** Empat sudut bidik di atas gambar kamera; berubah ke warna aksen saat QR server terbaca. */
+/** Cincin terputus dari ikon aplikasi di atas gambar kamera, tempat mengarahkan QR. */
 class ScanFrameView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
-    var found = false
-        set(value) {
-            field = value
-            line.color = context.getColor(if (value) R.color.accent else R.color.text)
-            invalidate()
-        }
-
-    private val density = resources.displayMetrics.density
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        strokeWidth = 2 * density
-        color = context.getColor(R.color.text)
+        strokeWidth = 4 * resources.displayMetrics.density
+        color = context.getColor(R.color.accent)
     }
 
     override fun onDraw(canvas: Canvas) {
-        val half = min(width, height) * 0.36f
-        val arm = 20 * density
-        for (sideX in SIDES) for (sideY in SIDES) {
-            val x = width / 2f + half * sideX
-            val y = height / 2f + half * sideY
-            canvas.drawLine(x, y, x - arm * sideX, y, line)
-            canvas.drawLine(x, y, x, y - arm * sideY, line)
+        // Mendatar, cincinnya lebih kecil dan agak ke atas supaya tidak tertutup keterangan di bawahnya.
+        val landscape = width > height
+        val radius = min(width, height) * if (landscape) 0.33f else 0.375f
+        val cx = width / 2f
+        val cy = height * if (landscape) 0.42f else 0.5f
+        for (start in 0 until 360 step 90) {
+            canvas.drawArc(cx - radius, cy - radius, cx + radius, cy + radius, start.toFloat(), 63f, false, line)
         }
-    }
-
-    private companion object {
-        val SIDES = intArrayOf(-1, 1)
     }
 }

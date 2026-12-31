@@ -44,10 +44,10 @@ internal class DetectScreen(
 
     init {
         ui.findings.onChanged = ::showResult
-        ui.capture.setOnClickListener { capture() }
-        ui.pick.setOnClickListener { pick() }
-        ui.cancel.setOnClickListener { close() }
-        ui.use.setOnClickListener {
+        ui.actions.capture.setOnClickListener { capture() }
+        ui.actions.pick.setOnClickListener { pick() }
+        ui.actions.cancel.setOnClickListener { close() }
+        ui.actions.use.setOnClickListener {
             val chosen = ui.findings.points.filter { it.used }.map { it.match }
             close()
             onUse(chosen)
@@ -162,16 +162,18 @@ internal class DetectScreen(
 
     private fun setBusy(on: Boolean) {
         busy = on
-        ui.capture.isEnabled = !on
-        ui.pick.isEnabled = !on
+        for (button in listOf(ui.actions.capture, ui.actions.pick)) {
+            button.isEnabled = !on
+            button.alpha = if (on) 0.4f else 1f
+        }
         showResult()
     }
 
     private fun showResult() {
         val points = ui.findings.points
         val used = points.count { it.used }
-        ui.use.isEnabled = !busy && used > 0
-        ui.use.alpha = if (ui.use.isEnabled) 1f else 0.4f
+        ui.actions.use.isEnabled = !busy && used > 0
+        ui.actions.use.alpha = if (ui.actions.use.isEnabled) 1f else 0.4f
 
         ui.used.isVisible = points.isNotEmpty()
         ui.used.text = activity.getString(R.string.detect_used, used, points.size)

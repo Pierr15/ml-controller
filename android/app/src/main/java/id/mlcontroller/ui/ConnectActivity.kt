@@ -3,14 +3,18 @@ package id.mlcontroller.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.InputFilter
+import android.text.method.DigitsKeyListener
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
@@ -19,30 +23,45 @@ import id.mlcontroller.MlcApp
 import id.mlcontroller.R
 import id.mlcontroller.databinding.ActivityConnectBinding
 import id.mlcontroller.databinding.ViewScannerBinding
+import id.mlcontroller.link.AddressTyping
 import id.mlcontroller.link.LinkState
 import id.mlcontroller.link.PcLink
 import id.mlcontroller.link.Refusal
 import id.mlcontroller.link.ServerAddress
 import id.mlcontroller.store.SavedAddress
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
-/** Layar pertama: pindai QR dari terminal server, atau isi alamat dan kode secara manual. */
+/** Layar pertama: ketik alamat dan kode sesi di keypad, atau pindai QR dari terminal server. */
 class ConnectActivity : ComponentActivity(), PcLink.Listener {
     private val link get() = (application as MlcApp).link
     private val saved by lazy { SavedAddress(this) }
     private lateinit var ui: ActivityConnectBinding
     private lateinit var scan: ViewScannerBinding
     private lateinit var scanner: QrScanner
+    private val addressField get() = ui.fields.address
+    private val codeField get() = ui.fields.code
 
     private var address: ServerAddress? = null
-    private var lastScan: String? = null
-    private var lastScanAt = 0L
     private var openingController = false
 
     /** Percobaan otomatis saat aplikasi dibuka: kalau gagal, cukup diam. */
     private var quiet = false
 
+    /** Saat sambungan dimulai sendiri oleh angka keempat; lihat [justStarted]. */
+    private var autoStartedAt = 0L
+
+    /** Akhir blokir dari server, dalam SystemClock.elapsedRealtime(). Nol kalau tidak diblokir. */
+    private var blockedUntil = 0L
+    private val countdown = Runnable { showWaiting(announce = false) }
+
     private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startCamera() else showScanStatus(R.string.camera_denied)
+        if (granted) openScanner() else showProblem(getString(R.string.camera_denied))
+    }
+
+    private val closeScannerOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closeScanner()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,37 +70,40 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
         ui = ActivityConnectBinding.inflate(layoutInflater)
         scan = ViewScannerBinding.bind(ui.scanner)
         setContentView(ui.root)
-        keepClearOfSystemBars(ui.root)
+        keepClearOfSystemBars()
 
         scanner = QrScanner(this, scan.preview, ::onScanned)
-        scan.cameraStart.setOnClickListener { askCamera.launch(Manifest.permission.CAMERA) }
+        scan.scanClose.setOnClickListener { closeScanner() }
+        onBackPressedDispatcher.addCallback(this, closeScannerOnBack)
 
-        ui.address.doAfterTextChanged { ui.address.isActivated = false }
-        ui.code.doAfterTextChanged { ui.code.isActivated = false }
-        ui.code.filters += InputFilter.AllCaps()
-        ui.code.setOnEditorActionListener { _, action, _ ->
-            (action == EditorInfo.IME_ACTION_GO).also { if (it) connectManually() }
-        }
-        ui.connect.setOnClickListener { if (link.state is LinkState.Connecting) cancelConnecting() else connectManually() }
+        bindFields()
+        bindKeypad()
         ui.editOffline.setOnClickListener {
+            startTyping()
             link.pause()
             openController(editOnly = true)
         }
 
         address = saved.load()
-        if (savedInstanceState == null) address?.let(::reconnectQuietly)
+        if (savedInstanceState == null) {
+            (if (address == null) addressField else codeField).requestFocus()
+            address?.let(::reconnectQuietly)
+        } else {
+            quiet = savedInstanceState.getBoolean(STATE_QUIET)
+            if (savedInstanceState.getBoolean(STATE_SCANNING) && hasCamera()) openScanner()
+        }
+        updateKeys()
     }
 
     override fun onStart() {
         super.onStart()
         openingController = false
-        link.listener = this
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
     }
 
     override fun onResume() {
         super.onResume()
-        // Controller yang ditutup sebelum animasi bukanya selesai membuat Android melewati onStart.
+        // Baru di sini, bukan di onStart: kabar pertamanya bisa berupa kode yang ditolak, dan isian lama
+        // dipulihkan Android setelah onStart. Controller yang cepat ditutup juga melewati onStart.
         if (link.listener !== this) {
             openingController = false
             link.listener = this
@@ -96,9 +118,165 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
         super.onStop()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_QUIET, quiet)
+        outState.putBoolean(STATE_SCANNING, ui.scanner.isVisible)
+        outState.putLong(STATE_BLOCKED, blockedUntil)
+        outState.putBoolean(STATE_WRONG_CODE, codeField.isActivated)
+        outState.putBoolean(STATE_WRONG_ADDRESS, addressField.isActivated)
+        if (ui.fields.messageIcon.isVisible) outState.putCharSequence(STATE_PROBLEM, ui.fields.message.text)
+    }
+
+    /** Setelah isian dipulihkan, yang menghapus tanda galatnya. */
+    override fun onRestoreInstanceState(state: Bundle) {
+        super.onRestoreInstanceState(state)
+        codeField.isActivated = state.getBoolean(STATE_WRONG_CODE)
+        addressField.isActivated = state.getBoolean(STATE_WRONG_ADDRESS)
+        val until = state.getLong(STATE_BLOCKED)
+        if (until > SystemClock.elapsedRealtime()) {
+            startBlock(until)
+        } else if (until == 0L) { // selain itu pesannya hitung mundur yang sudah habis
+            state.getCharSequence(STATE_PROBLEM)?.let { showMessage(it.toString(), isProblem = true) }
+        }
+    }
+
     override fun onDestroy() {
+        ui.root.removeCallbacks(countdown)
         scanner.shutdown()
         super.onDestroy()
+    }
+
+    /** Mendatar, tinggi layarnya hanya cukup untuk keypad kalau bilah sistem disembunyikan. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return
+        window.insetsController?.apply {
+            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsets.Type.systemBars())
+        }
+    }
+
+    // ---- isian dan keypad ----
+
+    private fun bindFields() {
+        for (field in listOf(addressField, codeField)) {
+            field.showSoftInputOnFocus = false
+            field.doAfterTextChanged { field.isActivated = false }
+            field.setOnFocusChangeListener { _, _ -> updateKeys() }
+        }
+        ui.fields.addressBox.setOnClickListener {
+            addressField.requestFocus()
+            addressField.setSelection(addressField.length())
+        }
+        codeField.keyListener = DigitsKeyListener.getInstance("0123456789")
+        codeField.filters = arrayOf(InputFilter.LengthFilter(ServerAddress.CODE_LENGTH))
+        // Untuk keyboard fisik; di keypad, angka keempat langsung menyambung.
+        codeField.setOnEditorActionListener { _, action, _ ->
+            (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_NULL).also { if (it) connectManually() }
+        }
+        ui.fields.usb.setOnClickListener {
+            startTyping()
+            endBlock()
+            addressField.setText(ServerAddress.show(CABLE_HOST, address?.port ?: ServerAddress.DEFAULT_PORT))
+            codeField.requestFocus()
+        }
+    }
+
+    private fun bindKeypad() = with(ui.keypad) {
+        val digits = listOf(key0, key1, key2, key3, key4, key5, key6, key7, key8, key9)
+        digits.forEachIndexed { digit, key -> key.setOnClickListener { type('0' + digit) } }
+        keyDot.setOnClickListener { type('.') }
+        keyColon.setOnClickListener { type(':') }
+        keyDelete.setOnClickListener { delete() }
+        keyDelete.setOnLongClickListener {
+            startTyping()
+            if (addressField.isFocused) endBlock()
+            activeField().text = null
+            true
+        }
+        keyCamera.setOnClickListener {
+            startTyping()
+            askCamera.launch(Manifest.permission.CAMERA)
+        }
+        keyConnect.setOnClickListener {
+            when {
+                justStarted() -> Unit
+                link.state is LinkState.Connecting -> cancelConnecting()
+                else -> connectManually()
+            }
+        }
+    }
+
+    private fun activeField(): EditText = if (addressField.isFocused) addressField else codeField
+
+    /**
+     * Tombol Sambungkan berubah menjadi Batal begitu angka keempat diketik. Ketukan yang menyusul di detik itu
+     * dimaksudkan untuk menyambung, bukan untuk membatalkan atau mengetik kode baru. Begitu juga kalau PC-nya
+     * sudah menjawab dan layar bermain sedang dibuka.
+     */
+    private fun justStarted() = openingController ||
+        link.state is LinkState.Connecting && SystemClock.elapsedRealtime() - autoStartedAt < LATE_TAP_MS
+
+    private fun type(key: Char) {
+        if (justStarted()) return
+        startTyping()
+        if (addressField.isFocused) {
+            endBlock()
+            editAddress(key.toString()) { AddressTyping.type(it, key) }
+        } else {
+            // Kode yang sudah lengkap diganti, bukan disambung: yang diketik pasti kode baru.
+            if (codeField.length() == ServerAddress.CODE_LENGTH) codeField.text = null
+            codeField.append(key.toString())
+            if (codeField.length() == ServerAddress.CODE_LENGTH) {
+                autoStartedAt = SystemClock.elapsedRealtime()
+                connectManually()
+            }
+        }
+    }
+
+    private fun delete() {
+        if (justStarted()) return
+        startTyping()
+        if (addressField.isFocused) {
+            endBlock()
+            editAddress("", AddressTyping::delete)
+        } else {
+            codeField.setText(codeField.text.dropLast(1))
+        }
+    }
+
+    /** Di ujung alamat berlaku aturan [AddressTyping]; di tengah atau pada teks terpilih, [plain] disisipkan apa adanya. */
+    private fun editAddress(plain: String, atEnd: (String) -> String) {
+        val text = addressField.text
+        // Pilihan yang ditarik ke kiri dengan keyboard fisik punya awal di belakang akhirnya.
+        val start = min(addressField.selectionStart, addressField.selectionEnd).coerceAtLeast(0)
+        val end = max(addressField.selectionStart, addressField.selectionEnd).coerceAtLeast(0)
+        if (start == end && end == text.length) {
+            addressField.setText(atEnd(text.toString()))
+            addressField.setSelection(addressField.length())
+        } else {
+            text.replace(if (plain.isEmpty() && start == end) max(0, start - 1) else start, end, plain)
+        }
+    }
+
+    /** Pemakai mulai mengetik, jadi percobaan lama dan pesan galatnya sudah tidak berlaku. */
+    private fun startTyping() {
+        if (link.state is LinkState.Connecting) cancelConnecting()
+        quiet = false
+        if (blockedUntil == 0L) showMessage(null)
+    }
+
+    private fun updateKeys() = with(ui.keypad) {
+        val onAddress = addressField.isFocused
+        val blocked = blockedUntil > 0
+        for (key in listOf(key0, key1, key2, key3, key4, key5, key6, key7, key8, key9)) {
+            key.isEnabled = onAddress || !blocked
+        }
+        keyDot.isEnabled = onAddress
+        keyColon.isEnabled = onAddress
+        keyConnect.isEnabled = !blocked
+        codeField.locked = blocked
     }
 
     // ---- menyambung ----
@@ -111,11 +289,13 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
     }
 
     private fun connectManually() {
-        val hostPort = ServerAddress.parseHostPort(ui.address.text.toString())
-        val code = ServerAddress.parseCode(ui.code.text.toString())
+        val hostPort = ServerAddress.parseHostPort(addressField.text.toString())
+        val code = ServerAddress.parseCode(codeField.text.toString())
         when {
-            hostPort == null -> showFieldError(ui.address, R.string.error_address)
-            code == null -> showFieldError(ui.code, R.string.error_code)
+            hostPort == null -> showFieldError(addressField, R.string.error_address)
+            // Dari alamat ke kode, belum tentu salah: kodenya memang belum diketik.
+            code == null && codeField.length() == 0 -> codeField.requestFocus()
+            code == null -> showFieldError(codeField, R.string.error_code)
             else -> {
                 val (host, port) = hostPort
                 // Isian yang berasal dari QR tetap memakai alamat cadangan dari QR itu.
@@ -129,55 +309,100 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
         quiet = false
         this.address = address
         saved.save(address)
-        currentFocus?.let {
-            it.clearFocus()
-            it.windowInsetsController?.hide(WindowInsets.Type.ime())
-        }
         link.connect(address)
     }
 
     private fun cancelConnecting() {
         quiet = false
         link.pause()
-        ui.message.isVisible = false
+        showMessage(null)
     }
 
     override fun onLinkState(state: LinkState) {
+        val connecting = state is LinkState.Connecting && state.problem == null
+        ui.keypad.keyConnect.isActivated = connecting
+        ui.keypad.keyConnect.contentDescription = getString(if (connecting) R.string.cancel else R.string.connect)
         when (state) {
-            LinkState.Off -> showBusy(null)
-            is LinkState.Connecting -> {
+            LinkState.Off -> Unit
+            is LinkState.Connecting ->
                 if (state.problem == null) {
-                    showBusy(address?.hosts?.firstOrNull().orEmpty())
+                    showMessage(getString(R.string.connecting_to, address?.hosts?.firstOrNull().orEmpty()))
                 } else {
                     // Di layar ini pemakai perlu tahu penyebabnya, bukan menunggu percobaan tanpa akhir.
                     link.pause()
-                    showProblem(getString(R.string.error_unreachable, address?.port ?: ServerAddress.DEFAULT_PORT))
+                    showProblem(unreachable())
                 }
-            }
             is LinkState.Connected -> {
                 quiet = false
                 openController(editOnly = false)
             }
             is LinkState.Refused -> {
-                showBusy(null)
-                showProblem(
-                    getString(
-                        when (state.reason) {
-                            Refusal.WRONG_CODE -> R.string.refused_code
-                            Refusal.WRONG_VERSION -> R.string.refused_version
-                            Refusal.TOO_MANY_TRIES -> R.string.refused_tries
-                            Refusal.REPLACED -> R.string.refused_replaced
-                        },
-                    ),
-                )
+                showRefusal(state)
+                // Sudah ditampilkan; tanpa ini, penolakan yang sama datang lagi setiap layarnya berputar.
+                link.pause()
             }
         }
+    }
+
+    private fun unreachable(): String {
+        val port = address?.port ?: ServerAddress.DEFAULT_PORT
+        val onlyCable = address?.hosts?.all { it == CABLE_HOST } == true
+        return if (onlyCable) getString(R.string.error_unreachable_cable) else getString(R.string.error_unreachable, port)
+    }
+
+    private fun showRefusal(refused: LinkState.Refused) {
+        when (refused.reason) {
+            Refusal.WRONG_CODE -> {
+                saved.forgetCode()
+                // Yang belum lengkap pasti kode baru yang sedang diketik; yang lengkap adalah yang ditolak.
+                if (codeField.length() == ServerAddress.CODE_LENGTH) codeField.text = null
+                val message = getString(R.string.refused_code)
+                if (quiet) showProblem(message) else showFieldError(codeField, message)
+            }
+            Refusal.TOO_MANY_TRIES -> startBlock(refused.until)
+            Refusal.WRONG_VERSION -> showProblem(getString(R.string.refused_version))
+            Refusal.REPLACED -> showProblem(getString(R.string.refused_replaced))
+        }
+    }
+
+    // ---- blokir ----
+
+    private fun startBlock(until: Long) {
+        quiet = false
+        blockedUntil = until
+        updateKeys()
+        showWaiting(announce = true)
+    }
+
+    /** Hitung mundur sampai server mau menerima lagi. Kodenya dibiarkan, karena belum tentu salah. */
+    private fun showWaiting(announce: Boolean) {
+        ui.root.removeCallbacks(countdown)
+        val seconds = (blockedUntil - SystemClock.elapsedRealtime() + 999) / 1000
+        if (blockedUntil == 0L || seconds <= 0) {
+            endBlock()
+            return
+        }
+        val wait = if (seconds < 60) {
+            getString(R.string.wait_seconds, seconds)
+        } else {
+            getString(R.string.wait_minutes, seconds / 60, seconds % 60)
+        }
+        showMessage(getString(R.string.refused_tries, wait), isProblem = true, announce = announce)
+        ui.root.postDelayed(countdown, 1000)
+    }
+
+    private fun endBlock() {
+        if (blockedUntil == 0L) return
+        ui.root.removeCallbacks(countdown)
+        blockedUntil = 0L
+        showMessage(null)
+        updateKeys()
     }
 
     private fun openController(editOnly: Boolean) {
         if (openingController) return
         openingController = true
-        ui.message.isVisible = false
+        showMessage(null)
         startActivity(
             Intent(this, ControllerActivity::class.java).putExtra(ControllerActivity.EXTRA_EDIT_ONLY, editOnly),
         )
@@ -185,84 +410,96 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
 
     // ---- kamera ----
 
-    private fun startCamera() {
-        scan.cameraStart.isVisible = false
-        scan.preview.isVisible = true
-        showScanStatus(R.string.scan_searching)
-        lastScan = null
-        scan.frame.found = false
+    private fun hasCamera() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private fun openScanner() {
+        startTyping()
+        scan.scanStatus.setText(R.string.scan_hint)
+        ui.scanner.isVisible = true
+        closeScannerOnBack.isEnabled = true
         scanner.start(onFailed = {
-            scan.preview.isVisible = false
-            showScanStatus(R.string.camera_failed)
+            closeScanner()
+            showProblem(getString(R.string.camera_failed))
         })
     }
 
-    private fun onScanned(text: String) {
-        // Kamera membaca QR yang sama belasan kali per detik. Selama tetap di depan kamera, cukup dicoba
-        // sekali; setelah dijauhkan sebentar, QR yang sama boleh dicoba lagi.
-        val now = SystemClock.elapsedRealtime()
-        val stillInView = text == lastScan && now - lastScanAt < SCAN_AGAIN_AFTER_MS
-        lastScan = text
-        lastScanAt = now
-        if (stillInView || openingController) return
-
-        val scanned = ServerAddress.fromQr(text)
-        scan.frame.found = scanned != null
-        if (scanned == null) {
-            showScanStatus(R.string.scan_foreign)
-            return
-        }
-        showScanStatus(R.string.scan_searching)
-        fillFields(scanned)
-        connectTo(scanned)
+    private fun closeScanner() {
+        scanner.stop()
+        ui.scanner.isVisible = false
+        closeScannerOnBack.isEnabled = false
     }
 
-    private fun showScanStatus(message: Int) {
-        scan.scanStatus.setText(message)
-        scan.scanStatus.isVisible = true
+    private fun onScanned(text: String) {
+        // Bacaan terakhir bisa menyusul setelah pemindainya ditutup.
+        if (!ui.scanner.isVisible || openingController) return
+        val scanned = ServerAddress.fromQr(text)
+        if (scanned == null) {
+            scan.scanStatus.setText(R.string.scan_foreign)
+            return
+        }
+        closeScanner()
+        endBlock()
+        fillFields(scanned)
+        codeField.requestFocus()
+        connectTo(scanned)
     }
 
     // ---- tampilan ----
 
-    private fun showBusy(host: String?) {
-        ui.connect.setText(if (host == null) R.string.connect else R.string.cancel)
-        if (host == null) return
-        ui.message.text = getString(R.string.connecting_to, host)
-        ui.message.setTextColor(getColor(R.color.text_secondary))
-        ui.message.isVisible = true
-    }
-
     private fun showProblem(message: String) {
-        scan.frame.found = false
-        ui.message.text = message
-        ui.message.setTextColor(getColor(R.color.danger))
-        ui.message.isVisible = !quiet
+        if (quiet) showMessage(null) else showMessage(message, isProblem = true)
         quiet = false
     }
 
-    private fun showFieldError(field: EditText, message: Int) {
+    private fun showFieldError(field: EditText, message: Int) = showFieldError(field, getString(message))
+
+    private fun showFieldError(field: EditText, message: String) {
         field.isActivated = true
         field.requestFocus()
-        showProblem(getString(message))
+        showProblem(message)
+    }
+
+    /** Null mengosongkan pesan; tempatnya tetap ada, supaya keypad tidak bergeser. */
+    private fun showMessage(message: String?, isProblem: Boolean = false, announce: Boolean = true) {
+        val view = ui.fields.message
+        view.accessibilityLiveRegion =
+            if (announce) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE
+        view.text = message
+        view.setTextColor(getColor(if (isProblem) R.color.danger_text else R.color.text_secondary))
+        view.isVisible = message != null
+        ui.fields.messageIcon.isVisible = message != null && isProblem
     }
 
     private fun fillFields(address: ServerAddress) {
-        ui.address.setText("${address.hosts.first()}:${address.port}")
-        ui.code.setText(address.code)
+        addressField.setText(ServerAddress.show(address.hosts.first(), address.port))
+        addressField.setSelection(addressField.length())
+        codeField.setText(ServerAddress.parseCode(address.code))
     }
 
-    /** Isi layar sampai ke tepi, tapi konten tetap di luar bilah sistem, takik, dan papan ketik. */
-    private fun keepClearOfSystemBars(view: View) {
-        view.setOnApplyWindowInsetsListener { v, insets ->
-            val safe = insets.getInsets(
-                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime(),
-            )
-            v.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+    /** Latar dan gambar kamera sampai ke tepi, tapi isinya tetap di luar bilah sistem dan lubang kamera. */
+    private fun keepClearOfSystemBars() {
+        val side = (SIDE_DP * resources.displayMetrics.density).roundToInt()
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        ui.root.setOnApplyWindowInsetsListener { _, insets ->
+            val safe = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            val room = if (landscape) side else 0
+            ui.content.setPadding(max(safe.left, room), safe.top, max(safe.right, room), safe.bottom)
+            scan.scanClose.translationX = -safe.right.toFloat()
+            scan.scanClose.translationY = safe.top.toFloat()
+            scan.scanStatus.translationY = -safe.bottom.toFloat()
             WindowInsets.CONSUMED
         }
     }
 
     private companion object {
-        const val SCAN_AGAIN_AFTER_MS = 2000L
+        const val STATE_QUIET = "diam"
+        const val STATE_SCANNING = "memindai"
+        const val STATE_BLOCKED = "diblokir_sampai"
+        const val STATE_WRONG_CODE = "kode_salah"
+        const val STATE_WRONG_ADDRESS = "alamat_salah"
+        const val STATE_PROBLEM = "pesan_galat"
+        const val CABLE_HOST = "127.0.0.1"
+        const val LATE_TAP_MS = 600L
+        const val SIDE_DP = 36
     }
 }

@@ -26,6 +26,7 @@ const ADDRESS_POLL_MS = 3000;
 const REJECT_REASON = {
   400: 'permintaan tidak valid',
   401: 'kode sesi salah',
+  403: 'berasal dari peramban, bukan aplikasi HP',
   409: 'video diminta tanpa HP yang tersambung',
   426: 'versi aplikasi tidak cocok dengan server',
   429: 'terlalu banyak kode salah',
@@ -88,7 +89,10 @@ async function main() {
     log(`Gambar dari MuMu sempat telat sampai ${Math.round(worstMs)} ms, selama ${seconds} detik`);
   });
   phones.on('silent', (count) => log(`HP tidak terdengar, ${count} sentuhan dilepas`));
-  phones.on('rejected', (ip, status) => log(`Koneksi dari ${nameOf(ip)} ditolak: ${REJECT_REASON[status]}`));
+  phones.on('rejected', (ip, status, waitSeconds) => {
+    const wait = waitSeconds > 0 ? `, tunggu ${waitSeconds} detik` : '';
+    log(`Koneksi dari ${nameOf(ip)} ditolak: ${REJECT_REASON[status]}${wait}`);
+  });
 
   watchScreenSize({ phones, emulator });
   keepVideoReady({ phones, emulator, standby });

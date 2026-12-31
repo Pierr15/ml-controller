@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/page" />
+    <item
+        android:width="520dp"
+        android:height="520dp"
+        android:gravity="top|left"
+        android:left="62dp"
+        android:top="-190dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/orbit_outer" />
+        </shape>
+    </item>
+    <item
+        android:width="352dp"
+        android:height="352dp"
+        android:gravity="top|left"
+        android:left="146dp"
+        android:top="-106dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/orbit_inner" />
+        </shape>
+    </item>
+</layer-list>

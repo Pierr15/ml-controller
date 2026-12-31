@@ -18,6 +18,7 @@ const VIDEO_PATH = '/video';
 const REJECT = {
   400: 'Bad Request',
   401: 'Unauthorized',
+  403: 'Forbidden',
   409: 'Conflict',
   426: 'Upgrade Required',
   429: 'Too Many Requests',
@@ -30,8 +31,8 @@ const REJECT = {
  * Video berjalan di WebSocket kedua milik HP yang sama, supaya gambar yang mengantre tidak menahan
  * jawaban ping. Tanpa [createVideo], HP diberi tahu bahwa server ini tidak punya video.
  *
- * Event: "connected"(ip), "disconnected"(ip), "rejected"(ip, status), "silent"(jumlah jari),
- * "video"(menyala, alasan berhenti).
+ * Event: "connected"(ip), "disconnected"(ip), "rejected"(ip, status, detik sampai boleh mencoba lagi),
+ * "silent"(jumlah jari), "video"(menyala, alasan berhenti).
  */
 export class PhoneServer extends EventEmitter {
   #phone = null;
@@ -105,9 +106,16 @@ export class PhoneServer extends EventEmitter {
       return;
     }
 
+    // Peramban selalu mengirim Origin, aplikasi HP tidak. Tanpa ini, halaman web mana pun yang terbuka di PC
+    // bisa menebak kode lewat 127.0.0.1, yang blokirnya tidak memanjang.
+    if (req.headers.origin !== undefined) {
+      this.#reject(socket, ip, 403);
+      return;
+    }
+
     const blockedMs = this.guard.blockedFor(ip);
     if (blockedMs > 0) {
-      this.#reject(socket, ip, 429, `Retry-After: ${Math.ceil(blockedMs / 1000)}\r\n`);
+      this.#reject(socket, ip, 429, Math.ceil(blockedMs / 1000));
       return;
     }
     if (!isSameCode(params.get('kode'), this.code)) {
@@ -131,9 +139,10 @@ export class PhoneServer extends EventEmitter {
     }
   }
 
-  #reject(socket, ip, status, headers = '') {
+  #reject(socket, ip, status, waitSeconds = 0) {
+    const headers = waitSeconds > 0 ? `Retry-After: ${waitSeconds}\r\n` : '';
     socket.end(`HTTP/1.1 ${status} ${REJECT[status]}\r\n${headers}Connection: close\r\nContent-Length: 0\r\n\r\n`);
-    this.emit('rejected', ip, status);
+    this.emit('rejected', ip, status, waitSeconds);
   }
 
   #adopt(ws, ip) {

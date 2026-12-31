@@ -17,8 +17,8 @@ android {
         minSdk = 30
         // Mulai 37, membuka koneksi ke PC di jaringan lokal butuh izin runtime ACCESS_LOCAL_NETWORK.
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.3.6"
+        versionCode = 11
+        versionName = "1.4.0"
     }
 
     buildFeatures {

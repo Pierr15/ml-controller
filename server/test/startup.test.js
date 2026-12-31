@@ -40,10 +40,12 @@ test('konfigurasi yang salah ditolak dengan pesan jelas', () => {
   assert.throws(() => loadConfig(configFile('{"adb":"127.0.0.1:16384 & calc"}')), /Alamat ADB tidak valid/);
 });
 
-test('kode sesi 6 huruf tanpa karakter yang mirip, dan berbeda tiap kali', () => {
+test('kode sesi 4 angka, termasuk yang diawali nol, dan berbeda tiap kali', () => {
   const codes = new Set(Array.from({ length: 500 }, makeSessionCode));
-  assert.ok(codes.size > 495);
-  for (const code of codes) assert.match(code, /^[2-9A-HJKMNP-Z]{6}$/);
+  // Dari 10.000 kemungkinan, sekitar 12 dari 500 wajar kembar; 100 kembar tidak mungkin kebetulan.
+  assert.ok(codes.size > 400, String(codes.size));
+  for (const code of codes) assert.match(code, /^\d{4}$/);
+  assert.ok([...codes].some((code) => code.startsWith('0')));
 });
 
 test('jenis adaptor dikenali dari nama perangkat kerasnya', () => {
@@ -76,15 +78,15 @@ test('alamat USB didahulukan, adaptor virtual dan 169.254 dibuang', () => {
   ]);
   const addresses = listAddresses(descriptions, interfaces);
   assert.deepEqual(addresses.map((a) => a.address), ['192.168.42.7', '192.168.1.3']);
-  assert.equal(pairingUrl(addresses, 8765, 'K7M2QX'), 'ws://192.168.42.7:8765/?v=1&kode=K7M2QX&lain=192.168.1.3');
-  assert.equal(pairingUrl(addresses.slice(1), 8765, 'K7M2QX'), 'ws://192.168.1.3:8765/?v=1&kode=K7M2QX');
+  assert.equal(pairingUrl(addresses, 8765, '0427'), 'ws://192.168.42.7:8765/?v=1&kode=0427&lain=192.168.1.3');
+  assert.equal(pairingUrl(addresses.slice(1), 8765, '0427'), 'ws://192.168.1.3:8765/?v=1&kode=0427');
 
   const onlyVirtual = listAddresses(descriptions, { 'Ethernet 4': [v4('10.10.10.1')] });
   assert.deepEqual(onlyVirtual.map((a) => a.address), ['10.10.10.1']);
 });
 
 test('QR berupa baris sama panjang dengan tepi kosong', () => {
-  const lines = renderQr('ws://192.168.42.7:8765/?v=1&kode=K7M2QX').split('\n')
+  const lines = renderQr('ws://192.168.42.7:8765/?v=1&kode=0427').split('\n')
     .map((line) => line.replace(/\x1b\[[\d;]*m/g, '').slice(2));
   assert.equal(new Set(lines.map((line) => line.length)).size, 1);
   assert.match(lines[0], /^ +$/);

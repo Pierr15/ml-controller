@@ -1,7 +1,6 @@
 package id.mlcontroller.link
 
 import java.net.URI
-import java.util.Locale
 
 /** Alamat server di PC. [hosts] berisi semua alamat IP PC itu; yang pertama menjawab dipakai. */
 data class ServerAddress(val hosts: List<String>, val port: Int, val code: String) {
@@ -10,10 +9,11 @@ data class ServerAddress(val hosts: List<String>, val port: Int, val code: Strin
 
     companion object {
         const val DEFAULT_PORT = 8765
-        const val CODE_LENGTH = 6
+        const val CODE_LENGTH = 4
 
         private val HOST = Regex("[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?")
-        private val CODE = Regex("[0-9A-Z]{$CODE_LENGTH}")
+        private val CODE = Regex("[0-9]{$CODE_LENGTH}")
+        private val NUMBERS = Regex("[0-9.]+")
 
         /** Baca teks QR dari terminal server. Null kalau QR itu bukan milik ML Controller. */
         fun fromQr(text: String): ServerAddress? {
@@ -34,10 +34,20 @@ data class ServerAddress(val hosts: List<String>, val port: Int, val code: Strin
             val plain = text.trim().removePrefix("ws://").substringBefore('/')
             val host = plain.substringBefore(':')
             val port = if (':' in plain) plain.substringAfter(':').toIntOrNull() ?: return null else DEFAULT_PORT
-            return if (HOST.matches(host) && port in 1..65535) host to port else null
+            return if (HOST.matches(host) && isComplete(host) && port in 1..65535) host to port else null
         }
 
+        /** Alamat angka yang belum selesai diketik, misalnya "192.168.1", bukan nama komputer. */
+        private fun isComplete(host: String): Boolean {
+            if (!NUMBERS.matches(host)) return true
+            val parts = host.split('.')
+            return parts.size == 4 && parts.all { it.length in 1..3 && it.toInt() <= 255 }
+        }
+
+        /** Port bawaan tidak ditampilkan, karena alamat tanpa port juga berarti port itu. */
+        fun show(host: String, port: Int) = if (port == DEFAULT_PORT) host else "$host:$port"
+
         fun parseCode(text: String): String? =
-            text.filterNot { it.isWhitespace() }.uppercase(Locale.ROOT).takeIf { CODE.matches(it) }
+            text.filterNot { it.isWhitespace() }.takeIf { CODE.matches(it) }
     }
 }

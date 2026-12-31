@@ -24,7 +24,7 @@ abstract class ScreenshotView(context: Context, attrs: AttributeSet?) : View(con
 
     protected val density = resources.displayMetrics.density
     protected val accent = context.getColor(R.color.accent)
-    protected val ink = context.getColor(R.color.text)
+    protected val ink = context.getColor(R.color.pad_ink)
     protected val frame = RectF()
     protected val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE

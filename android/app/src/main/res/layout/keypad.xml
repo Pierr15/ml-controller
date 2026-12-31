@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tiga kolom angka, dan kolom kanan untuk hapus, kamera, dan sambungkan. Angkanya sama di semua bahasa. -->
+<GridLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:columnCount="4"
+    tools:ignore="HardcodedText">
+
+    <Button
+        android:id="@+id/key_1"
+        style="@style/Key"
+        android:text="1" />
+
+    <Button
+        android:id="@+id/key_2"
+        style="@style/Key"
+        android:text="2" />
+
+    <Button
+        android:id="@+id/key_3"
+        style="@style/Key"
+        android:text="3" />
+
+    <ImageButton
+        android:id="@+id/key_delete"
+        style="@style/Key.Last"
+        android:contentDescription="@string/key_delete"
+        android:src="@drawable/ic_delete" />
+
+    <Button
+        android:id="@+id/key_4"
+        style="@style/Key"
+        android:text="4" />
+
+    <Button
+        android:id="@+id/key_5"
+        style="@style/Key"
+        android:text="5" />
+
+    <Button
+        android:id="@+id/key_6"
+        style="@style/Key"
+        android:text="6" />
+
+    <Button
+        android:id="@+id/key_camera"
+        style="@style/Key.Last"
+        android:contentDescription="@string/camera_description"
+        android:drawableTop="@drawable/ic_camera"
+        android:drawablePadding="2dp"
+        android:drawableTint="@color/accent"
+        android:paddingVertical="@dimen/camera_pad"
+        android:text="@string/camera"
+        android:textColor="@color/accent"
+        android:textSize="13dp" />
+
+    <Button
+        android:id="@+id/key_7"
+        style="@style/Key"
+        android:text="7" />
+
+    <Button
+        android:id="@+id/key_8"
+        style="@style/Key"
+        android:text="8" />
+
+    <Button
+        android:id="@+id/key_9"
+        style="@style/Key"
+        android:text="9" />
+
+    <ImageButton
+        android:id="@+id/key_connect"
+        style="@style/Key.Last"
+        android:layout_height="wrap_content"
+        android:layout_rowSpan="2"
+        android:background="@drawable/bg_key_connect"
+        android:contentDescription="@string/connect"
+        android:scaleType="center"
+        android:src="@drawable/key_connect" />
+
+    <Button
+        android:id="@+id/key_dot"
+        style="@style/Key"
+        android:contentDescription="@string/key_dot"
+        android:text="." />
+
+    <Button
+        android:id="@+id/key_0"
+        style="@style/Key"
+        android:text="0" />
+
+    <Button
+        android:id="@+id/key_colon"
+        style="@style/Key"
+        android:contentDescription="@string/key_colon"
+        android:text=":" />
+</GridLayout>

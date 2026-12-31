@@ -18,7 +18,7 @@ npm install     # cukup sekali
 npm start
 ```
 
-Terminal menampilkan QR, alamat, dan kode sesi. Biarkan terminal terbuka selama bermain; `Ctrl+C` untuk berhenti. Kode sesi baru dibuat setiap kali server dijalankan, dan koneksi tanpa kode yang benar ditolak.
+Terminal menampilkan QR, alamat, dan kode sesi 4 angka. Biarkan terminal terbuka selama bermain; `Ctrl+C` untuk berhenti. Kode sesi baru dibuat setiap kali server dijalankan, dan koneksi tanpa kode yang benar ditolak.
 
 Pengaturan ada di `server/config.json`:
 
@@ -60,6 +60,8 @@ Hasilnya `android\app\build\outputs\apk\release\app-release.apk`. Pasang dengan 
 
 APK ditandatangani dengan kunci debug PC ini (`%USERPROFILE%\.android\debug.keystore`). Kalau nanti dibangun di PC lain, hapus dulu aplikasi yang lama dari HP. Layout yang tersimpan ikut terhapus.
 
+Aplikasi 1.4.0 hanya bisa dipakai dengan server 1.4.0, begitu juga sebaliknya: sebelum versi ini kodenya 6 huruf dan angka. Pasang APK-nya dulu, baru jalankan ulang servernya.
+
 Butuh Android 11 atau lebih baru.
 
 ## 3. Sambungkan HP
@@ -75,13 +77,20 @@ Matikan data seluler di HP selama tethering. Kalau tidak, Windows bisa memakai k
 
 1. Di HP, nyalakan *USB debugging* di Developer options, lalu colok kabelnya.
 2. Kalau HP bertanya *Allow USB debugging?*, izinkan.
-3. Server memasang jembatannya sendiri dan menampilkan alamat **`127.0.0.1:8765`** dengan keterangan *USB debugging*. Pindai QR, atau ketik alamat itu dan kode sesinya.
+3. Server memasang jembatannya sendiri dan menampilkan alamat **`127.0.0.1:8765`** dengan keterangan *USB debugging*. Di aplikasi, tekan **Kabel USB** untuk mengisi alamat itu, lalu ketik kode sesinya.
 
-Alamat itu hanya berlaku untuk HP yang tercolok, dan selalu sama. Kalau `port` di `config.json` diganti, angkanya ikut berganti. Kabel yang dicabut memutus sambungan; setelah dicolok lagi, HP menyambung sendiri dalam beberapa detik. Kalau PC dan HP juga berada di WiFi yang sama, HP pindah ke WiFi selama kabelnya lepas; untuk kembali ke kabel, putuskan lalu sambungkan lagi.
+Alamat itu hanya berlaku untuk HP yang tercolok, dan selalu sama. Kalau `port` di `config.json` diganti, angkanya ikut berganti; ketik sendiri `127.0.0.1:` dan port barunya sekali, setelah itu tombol **Kabel USB** mengingatnya. Kabel yang dicabut memutus sambungan; setelah dicolok lagi, HP menyambung sendiri dalam beberapa detik. Kalau PC dan HP juga berada di WiFi yang sama, HP pindah ke WiFi selama kabelnya lepas; untuk kembali ke kabel, putuskan lalu sambungkan lagi.
 
 **WiFi 5 GHz.** HP dan PC di jaringan yang sama. WiFi 2,4 GHz juga bisa, tetapi delay-nya sering melonjak.
 
-Buka aplikasi ML Controller, tekan **Nyalakan kamera**, lalu arahkan ke QR di terminal. Tanpa kamera, ketik alamat dan kode yang tertulis di bawah QR. Kalau alamat PC berubah (misalnya tethering baru dinyalakan), server menampilkan QR baru.
+Buka aplikasi ML Controller, lalu ketik alamat dan kode yang tertulis di bawah QR:
+
+- Alamat terakhir sudah terisi, jadi biasanya cukup 4 angka kodenya. Angka keempat langsung menyambung.
+- Ketuk isian alamat untuk menggantinya. Titiknya muncul sendiri, dan menahan tombol hapus mengosongkan isian.
+- Port `8765` tidak perlu diketik. Port lain ditulis setelah titik dua, misalnya `192.168.1.3:9000`.
+- Tombol **QR** di keypad membuka kamera untuk memindai QR di terminal.
+
+Kalau alamat PC berubah (misalnya tethering baru dinyalakan), server menampilkan alamat dan QR baru.
 
 ## 4. Siapkan HP dan game (sekali saja)
 
@@ -109,12 +118,12 @@ Buka aplikasi ML Controller, tekan **Nyalakan kamera**, lalu arahkan ke QR di te
 - **Tap** (recall, regen, item, naik level, toko, sinyal): hanya tekan dan lepas.
 - **Di luar tombol**: ketuk, tahan, atau geser seperti menyentuh layar ML langsung, misalnya menggeser map, menekan minimap, atau membuka chat. Lingkaran tipis muncul di bawah jari. Letaknya sama dengan latar *Screenshot ML*; pasang latar itu kalau ingin melihat ikonnya. Pinggiran 12 dp di sekeliling tombol tetap menekan tombol itu, supaya jempol yang meleset sedikit tidak menggeser map. Kalau sebuah tombol dipindah atau dihapus, tempat lamanya menjadi sentuhan langsung juga, jadi ikon ML di bawahnya tetap bisa tertekan.
 
-**Toko dan menu.** Isi menu ML bisa berada di bawah tombol HP. Tekan ikon layar di tengah atas untuk masuk ke mode **Layar ML**: tombol disembunyikan dan bingkai di HP menampilkan layar ML langsung sebagai video.
+**Toko dan menu.** Isi menu ML bisa berada di bawah tombol HP. Tekan ikon layar di bilah kontrol untuk masuk ke mode **Layar ML**: tombol disembunyikan dan bingkai di HP menampilkan layar ML langsung sebagai video.
 
 1. Buka toko di ML, lalu tekan ikon layar.
 2. Video muncul dalam sekitar satu detik. Bingkainya sudah bisa disentuh sebelum videonya datang.
 3. Ketuk item, Beli, atau Jual tepat di gambarnya.
-4. Tekan ikon layar lagi, sekarang di kiri atas, untuk memunculkan tombol. Gestur kembali juga bisa, tetapi hanya setelah bilah navigasi HP dimunculkan dengan mengusap dari tepi bawah.
+4. Tekan **Tombol** di kiri atas untuk kembali. Gestur kembali juga bisa, tetapi hanya setelah bilah navigasi HP dimunculkan dengan mengusap dari tepi bawah.
 
 Kalau videonya gagal, HP memakai gambar diam dan ikon panah melingkar muncul untuk mengambil gambar baru.
 
@@ -122,19 +131,26 @@ Kalau videonya gagal, HP memakai gambar diam dan ikon panah melingkar muncul unt
 
 Video hanya dikirim selama terlihat di HP. Suaranya tetap keluar dari PC.
 
-Angka di tengah atas adalah delay HP ↔ PC bolak-balik. Ini belum termasuk waktu MuMu menggambar layar dan delay video.
+**Bilah kontrol.** Bilah di tengah atas berisi delay, ikon Layar ML, dan menu titik tiga untuk **Atur** dan **Putuskan**. Panah ganda di ujung kirinya menyembunyikan bilah itu menjadi gagang tipis di tepi kiri:
+
+- Ketuk gagangnya, atau tarik ke kanan, untuk membuka bilahnya. Sentuhan di tempat lain menutupnya lagi dan tetap sampai ke game.
+- Geser gagangnya naik atau turun kalau menutupi tombol atau gagang Smart Sidebar milik ColorOS.
+- Panah ke atas di bilah itu mengembalikannya ke tengah atas.
+- Gagangnya memerah kalau delay di atas 60 ms. Kalau sambungannya putus, bilahnya muncul lagi di atas sampai tersambung.
+
+Angka di bilah itu adalah delay HP ↔ PC bolak-balik. Ini belum termasuk waktu MuMu menggambar layar dan delay video.
 
 Kalau aplikasi diminimalkan atau koneksi putus, semua sentuhan dilepas dan aplikasi menyambung ulang sendiri. Skill yang sedang diarahkan akan keluar saat dilepas, sama seperti mengangkat jari.
 
 ## 6. Mengatur tombol
 
-Tekan ikon pensil di tengah atas, atau **Atur tombol tanpa menyambung** di layar awal.
+Buka menu di bilah kontrol lalu tekan **Atur**, atau tekan **Atur tombol tanpa menyambung** di layar awal.
 
 - Ketuk tombol untuk memilih, geser untuk memindahkan, tarik bulatan emas untuk mengubah ukuran.
-- Panel di samping berisi label, jenis, ukuran, sensitivitas, dan hapus.
+- Panel di samping berisi nama, jenis, ukuran, sensitivitas, titik tujuan, dan hapus.
 - **Titik tujuan** membuka screenshot ML. Ketuk ikon yang dituju, lalu geser untuk menghaluskan. Posisi tombol di HP tidak berubah.
-- **Area batal** menandai letak lingkaran X di ML.
-- Ketuk tempat kosong untuk menutup panel dan menampilkan **Tambah**, **Deteksi**, **Latar**, dan **Layout awal**.
+- Ketuk tempat kosong untuk menutup panel dan menampilkan **Tambah**, **Deteksi**, **Latar**, dan **Lainnya**.
+- Di **Lainnya**, **Area batal** menandai letak lingkaran X di ML untuk semua tombol, dan **Layout awal** mengembalikan semua tombol.
 - Selama mengatur, latarnya screenshot ML yang terakhir diambil atau dipilih. Latar bermain terlihat saat panel **Latar** dibuka, dan dipakai lagi setelah selesai.
 - Tidak ada yang tersimpan sebelum **Simpan** ditekan.
 
@@ -164,7 +180,9 @@ Selama belum ada screenshot, yang tampil gambar skema dengan lingkaran di letak 
 |---|---|
 | `MuMu tidak menjawab di 127.0.0.1:16384` | MuMu belum terbuka, atau port ADB-nya lain. Lihat di MuMu: menu kanan atas > Diagnosis Masalah > *Port debug ADB*. Pastikan Pengaturan > Lainnya > *Debug ADB* memakai *Aktifkan koneksi lokal* |
 | HP: "PC tidak menjawab" | server belum jalan, HP dan PC beda jaringan, VPN di HP menyala, atau Firewall (bagian 1) |
-| HP: "Kode sesi tidak cocok" | server sudah dijalankan ulang; pindai QR yang baru |
+| HP: "Kode sesi tidak cocok" | server sudah dijalankan ulang; ketik kode yang baru |
+| HP: "QR ini bukan dari server ML Controller", atau aplikasinya meminta kode 6 huruf | versi aplikasi dan server berbeda; pasang APK 1.4.0 dan jalankan server dari folder yang sama |
+| HP: "Terlalu banyak kode salah" | tunggu sampai hitungan mundurnya habis, atau jalankan ulang server untuk menghapus blokirnya |
 | Tersambung, tapi tombol tidak berpengaruh di ML | ML harus ada di depan. Kalau *Tetap hidup di latar belakang* menyala, ML berjalan di layar lain; matikan lalu mulai ulang MuMu |
 | Sentuhan meleset | HUD ML berubah; jalankan **Deteksi** (bagian 6), atau tandai ulang titik tujuannya |
 | Deteksi tidak menemukan ikon | gambarnya bukan layar atur HUD di ML, atau gambar ikonnya berubah setelah ML diperbarui; tandai lewat **Titik tujuan** |
@@ -182,7 +200,8 @@ Selama belum ada screenshot, yang tampil gambar skema dengan lingkaran di letak 
 ## Batasan dan risiko
 
 - Satu HP dalam satu waktu. HP kedua dengan kode yang benar mengambil alih.
-- Lima kali salah kode dari satu HP memblokir HP itu selama 30 detik. Semua HP yang lewat USB debugging dihitung sebagai satu.
+- Lima kali salah kode dari satu perangkat memblokirnya 30 detik. Kalau terulang, blokirnya memanjang sampai 10 menit, jadi satu perangkat butuh sekitar 14 hari untuk mencoba semua kode 4 angka. Hitungannya hilang setelah kode benar, atau satu jam tanpa salah. Penjagaan ini per alamat IP; di jaringan yang tidak dipercaya, pakai kabel.
+- Lewat USB debugging blokirnya selalu 30 detik, dan semua HP lewat jalur itu dihitung sebagai satu. Halaman web di PC tidak bisa ikut mencoba, karena sambungan dari peramban ditolak.
 - Maksimal 10 jari (batas scrcpy-server).
 - Koneksi HP ↔ PC tidak dienkripsi. Pakai di jaringan sendiri.
 - **Risiko akun.** Ketentuan Layanan Mobile Legends melarang "automated scripts, software, code or systems" yang berinteraksi dengan game. Aplikasi ini tidak mengotomatiskan apa pun dan tidak mengubah berkas game, tetapi tidak ditemukan pernyataan Moonton yang mengizinkan controller seperti ini. Risikonya ditanggung sendiri.
@@ -221,7 +240,7 @@ Tes deteksi ikon butuh screenshot layar atur HUD itu di `lokal/ml_default.jpg` (
 Kode proyek ini berlisensi [MIT](LICENSE). Komponen lain memakai lisensinya masing-masing:
 
 - scrcpy-server: Apache 2.0 (`server/vendor/LICENSE-scrcpy.txt`)
-- IBM Plex: SIL OFL 1.1 (`android/licenses`)
+- IBM Plex dan Outfit: SIL OFL 1.1 (`android/licenses`)
 - ikon Lucide: ISC (`android/licenses`)
 
 Mobile Legends: Bang Bang beserta ikon dan namanya milik Moonton. `ikon_ml.bin` berisi titik tepi dan contoh warna yang diukur dari ikon HUD-nya supaya tombol Deteksi bisa mengenalinya, bukan gambarnya, dan tidak termasuk dalam lisensi MIT di atas.

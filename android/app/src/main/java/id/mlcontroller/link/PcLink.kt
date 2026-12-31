@@ -81,11 +81,12 @@ class PcLink {
 
     /**
      * Sambung lagi ke alamat terakhir setelah aplikasi dibuka kembali. [remembered] dipakai kalau
-     * prosesnya sempat dimatikan sistem selama di latar belakang.
+     * prosesnya sempat dimatikan sistem selama di latar belakang. Tanpa kode yang utuh tidak dicoba, karena
+     * server menghitungnya sebagai salah kode.
      */
     fun resume(remembered: ServerAddress?) {
         val address = target ?: remembered ?: return
-        if (state == LinkState.Off) connect(address)
+        if (state == LinkState.Off && ServerAddress.parseCode(address.code) != null) connect(address)
     }
 
     /** Lepas semua sentuhan dan tutup koneksi. Alamatnya diingat untuk [resume]. */
@@ -103,6 +104,8 @@ class PcLink {
 
     private fun show(next: LinkState) {
         state = next
+        // Kode yang ditolak jangan dikirim lagi diam-diam oleh [resume]; tiap percobaan mendekatkan ke blokir.
+        if (next is LinkState.Refused && next.reason == Refusal.WRONG_CODE) target = null
         listener?.onLinkState(next)
     }
 
@@ -223,11 +226,12 @@ class PcLink {
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 val status = response?.code
+                val waitSeconds = response?.header("Retry-After")?.toLongOrNull() ?: DEFAULT_WAIT_SECONDS
                 ifCurrent {
                     when (status) {
                         401 -> refuse(Refusal.WRONG_CODE)
                         426 -> refuse(Refusal.WRONG_VERSION)
-                        429 -> refuse(Refusal.TOO_MANY_TRIES)
+                        429 -> refuse(Refusal.TOO_MANY_TRIES, until = lastHeard + waitSeconds * 1000)
                         else -> retryLater(if (live != null) Problem.LOST else Problem.UNREACHABLE)
                     }
                 }
@@ -276,9 +280,9 @@ class PcLink {
         worker.postDelayed({ if (current == round) startRound() }, wait)
     }
 
-    private fun refuse(reason: Refusal) {
+    private fun refuse(reason: Refusal, until: Long = 0) {
         round++
-        publish(LinkState.Refused(reason))
+        publish(LinkState.Refused(reason, until))
         closeSocket(polite = false)
     }
 
@@ -340,6 +344,7 @@ class PcLink {
         const val TAG = "MlcTouch"
         const val SLOW_TRIP_NANOS = 50_000_000L
         const val DELAY_SAMPLES = 5
+        const val DEFAULT_WAIT_SECONDS = 30L
         val RETRY_MS = longArrayOf(200, 500, 1000, 2000)
     }
 }

@@ -4,26 +4,31 @@
 
     <!-- Layar sambungkan -->
     <string name="connect_title">Sambungkan ke PC</string>
-    <string name="connect_hint">Jalankan server di PC, lalu pindai QR di terminal</string>
-    <string name="camera_start">Nyalakan kamera</string>
-    <string name="camera_denied">Izin kamera belum diberikan. Izinkan di pengaturan aplikasi, atau isi alamat dan kode secara manual.</string>
-    <string name="camera_failed">Kamera tidak bisa dibuka. Isi alamat dan kode secara manual.</string>
-    <string name="scan_searching">Mencari QR</string>
-    <string name="scan_foreign">QR ini bukan dari server ML Controller</string>
+    <string name="camera_denied">Izin kamera belum diberikan. Izinkan di pengaturan aplikasi, atau ketik alamat dan kodenya.</string>
+    <string name="camera_failed">Kamera tidak bisa dibuka. Ketik alamat dan kodenya.</string>
+    <string name="scan_foreign">QR ini bukan dari server ML Controller versi 1.4.0</string>
+    <string name="scan_hint">Arahkan ke QR di terminal PC</string>
+    <string name="scan_close">Tutup pemindai</string>
+    <string name="camera">QR</string>
+    <string name="camera_description">Pindai QR</string>
+    <string name="usb_cable">Kabel USB</string>
+    <string name="key_delete">Hapus angka terakhir</string>
+    <string name="key_dot">Titik</string>
+    <string name="key_colon">Titik dua</string>
     <string name="field_address">Alamat PC</string>
-    <string name="field_address_example">192.168.1.3:8765</string>
-    <string name="address_usb">Lewat USB debugging, alamatnya 127.0.0.1:8765 atau port lain yang tertulis di terminal</string>
     <string name="field_code">Kode sesi</string>
-    <string name="field_code_example">K7M2QX</string>
     <string name="connect">Sambungkan</string>
     <string name="connecting_to">Menyambungkan ke %1$s</string>
     <string name="edit_offline">Atur tombol tanpa menyambung</string>
-    <string name="error_address">Tulis alamat seperti di terminal PC, misalnya 192.168.1.3:8765</string>
-    <string name="error_code">Kode sesi terdiri dari 6 huruf dan angka</string>
+    <string name="error_address">Alamat PC belum lengkap. Ketik seperti yang tertulis di terminal PC.</string>
+    <string name="error_code">Kode sesi terdiri dari 4 angka</string>
     <string name="error_unreachable">PC tidak menjawab. Pastikan server jalan, kabel atau WiFi tersambung, dan port %1$d diizinkan di Windows Firewall.</string>
-    <string name="refused_code">Kode sesi tidak cocok. Kode berganti setiap kali server dijalankan, jadi pindai QR yang terbaru.</string>
+    <string name="error_unreachable_cable">PC tidak menjawab lewat kabel. Pastikan server jalan, kabelnya tercolok, dan USB debugging diizinkan di HP.</string>
+    <string name="wait_seconds">%1$d detik</string>
+    <string name="wait_minutes">%1$d menit %2$d detik</string>
+    <string name="refused_code">Kode sesi tidak cocok. Ketik kode terbaru yang tertulis di terminal PC.</string>
     <string name="refused_version">Versi aplikasi dan server berbeda. Pasang APK dari folder proyek yang sama dengan servernya.</string>
-    <string name="refused_tries">Terlalu banyak kode salah. Tunggu 30 detik, lalu coba lagi.</string>
+    <string name="refused_tries">Terlalu banyak kode salah. Coba lagi dalam %1$s.</string>
     <string name="refused_replaced">Kontrol diambil alih HP lain. Sambungkan lagi untuk memakainya dari HP ini.</string>
 
     <!-- Status saat bermain -->
@@ -31,17 +36,23 @@
     <string name="status_delay_description">Delay HP ke PC %1$d milidetik</string>
     <string name="status_connecting">Menyambungkan</string>
     <string name="status_reconnecting">Menyambung ulang</string>
-    <string name="status_reconnect_hint">Cek kabel atau WiFi. Kalau alamat PC berubah, putuskan lalu pindai QR lagi.</string>
+    <string name="status_reconnect_hint">Cek kabel atau WiFi. Kalau alamat PC berubah, putuskan lalu sambungkan lagi.</string>
     <string name="status_offline">Belum tersambung</string>
     <string name="status_mumu_waiting">MuMu belum siap</string>
-    <string name="edit">Atur tombol</string>
+    <string name="edit">Atur</string>
     <string name="disconnect">Putuskan</string>
+    <string name="menu">Menu</string>
+    <string name="close_menu">Tutup menu</string>
+    <string name="minimize">Sembunyikan ke samping</string>
+    <string name="show_bar">Buka bilah kontrol</string>
+    <string name="to_top">Kembalikan ke atas</string>
     <string name="disconnect_question">Putuskan dari PC?</string>
     <string name="stay">Tetap di sini</string>
 
     <!-- Mode Layar ML -->
     <string name="whole_screen">Layar ML</string>
-    <string name="buttons">Tampilkan tombol</string>
+    <string name="buttons">Tombol</string>
+    <string name="buttons_description">Kembali ke tombol</string>
     <string name="refresh">Ambil ulang gambar</string>
     <string name="screen_loading">Mengambil gambar ML</string>
     <string name="video_failed">Video layar ML gagal</string>
@@ -50,6 +61,13 @@
     <string name="add">Tambah</string>
     <string name="background">Latar</string>
     <string name="reset">Layout awal</string>
+    <string name="more">Lainnya</string>
+    <string name="reset_note">Kembalikan semua tombol</string>
+    <string name="reset_question">Kembalikan ke layout awal?</string>
+    <string name="reset_explained">Semua tombol, titik tujuan, dan area batal diganti. Latar tetap.</string>
+    <string name="reset_yes">Kembalikan</string>
+    <string name="no">Tidak</string>
+    <string name="cancel_area_note">Lingkaran X di ML, untuk semua tombol</string>
     <string name="cancel">Batal</string>
     <string name="save">Simpan</string>
     <string name="save_failed">Layout gagal disimpan. Cek sisa penyimpanan HP.</string>
@@ -59,7 +77,7 @@
     <string name="kind_joystick">Joystick</string>
     <string name="kind_drag">Tap + geser</string>
     <string name="kind_tap">Tap</string>
-    <string name="label">Label</string>
+    <string name="label">Nama</string>
     <string name="new_label">Baru</string>
     <string name="size">Ukuran</string>
     <string name="sensitivity">Sensitivitas</string>
@@ -67,7 +85,7 @@
     <string name="cancel_unreachable">Area batal di luar layar HP. Naikkan sensitivitas atau geser tombolnya.</string>
     <string name="target">Titik tujuan</string>
     <string name="cancel_area">Area batal</string>
-    <string name="delete">Hapus tombol</string>
+    <string name="delete">Hapus</string>
 
     <!-- Latar -->
     <string name="background_black">Hitam polos</string>
