@@ -177,8 +177,8 @@ public partial class InstallPage : UserControl, IPage
         Steps.Children.Add(debugging == StepState.Done
             ? new StepRow(1, debugging, "USB debugging menyala")
             : new StepRow(1, debugging, "Nyalakan USB debugging di HP", debugging != StepState.Now ? null
-                : "Cukup sekali, supaya PC bisa memasang aplikasi lewat kabel. Buka **Settings > About device > Version**, "
-                + "lalu ketuk **Build number** 7 kali. Kembali ke **Additional settings > Developer options**, lalu nyalakan **USB debugging**."));
+                : "Cukup sekali, supaya PC bisa memasang aplikasi lewat kabel. Buka **Settings > About phone**, "
+                + "lalu ketuk **Build number** 7 kali. Setelah itu buka **Developer options** dan nyalakan **USB debugging**."));
         Steps.Children.Add(new StepRow(2, cable, cable switch
         {
             StepState.Done => $"{name} tercolok",
