@@ -1,6 +1,8 @@
 package id.mlcontroller.ui
 
 import android.graphics.Rect
+import android.os.Build
+import android.view.DisplayCutout
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.doOnNextLayout
@@ -154,13 +156,18 @@ internal class ControlBar(
     fun placeAside() {
         val height = ui.root.height
         if (height == 0) return
-        val notch = ui.root.rootWindowInsets?.displayCutout?.boundingRectLeft?.takeUnless { it.isEmpty }
+        val notch = ui.root.rootWindowInsets?.displayCutout?.let(::leftNotch)
         val center = besideNotch(limited(handleY * height), notch)
         ui.sideHandle.translationY = center - dp(HANDLE_HEIGHT_DP) / 2f
         val top = center - dp(BAR_HEIGHT_DP) / 2f
         ui.sideBar.translationY = top
         val covered = notch != null && top < notch.bottom && top + dp(BAR_HEIGHT_DP) > notch.top
         ui.sideBar.updatePadding(left = dp(BAR_PADDING_DP) + if (covered) notch.right else 0)
+    }
+
+    private fun leftNotch(cutout: DisplayCutout): Rect? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return cutout.boundingRectLeft.takeUnless { it.isEmpty }
+        return cutout.boundingRects.firstOrNull { it.right < ui.root.width / 2 }
     }
 
     /** Gagang yang tertutup lekukan kamera digeser ke sisi terdekatnya; letak yang disimpan tidak berubah. */

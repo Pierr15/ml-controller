@@ -2,7 +2,7 @@
 
 HP Android menjadi controller sentuh untuk Mobile Legends yang berjalan di MuMu (Windows). Satu jari di HP menjadi satu sentuhan di game. Tidak ada macro, auto-combo, atau otomatisasi.
 
-Untuk HP Android 11 ke atas, apa pun mereknya. Sejauh ini baru diuji di satu HP (Android 15), jadi kalau ada yang tidak jalan di HP-mu, tulis merek, tipe, dan versi Android-nya di [Issues](https://github.com/Pierr15/ml-controller/issues).
+Untuk HP Android 9 ke atas, apa pun mereknya. Sejauh ini baru diuji di satu HP sungguhan (Android 15). Android 9 dan 10 masih percobaan: aplikasinya sudah dicoba di HP tiruan, tetapi belum untuk bermain di HP aslinya. Kalau ada yang tidak jalan di HP-mu, tulis merek, tipe, dan versi Android-nya di [Issues](https://github.com/Pierr15/ml-controller/issues).
 
 > Proyek pribadi, tidak berafiliasi dengan Moonton, Mobile Legends: Bang Bang, atau NetEase MuMu. Baca [Batasan dan risiko](#batasan-dan-risiko) sebelum memakainya.
 
@@ -36,6 +36,7 @@ Nama dan letak menunya berbeda di tiap merek. Yang paling cepat, ketik *build nu
 - **Samsung**: *Build number* ada di About phone > Software information.
 - **Xiaomi, Redmi, POCO**: yang diketuk *MIUI version* atau *OS version*, dan *Developer options* ada di Additional settings. Nyalakan juga *Install via USB*, karena sebagian tipe menolak pemasangan tanpa itu.
 - **Oppo, Realme**: *Developer options* ada di Additional settings.
+- **Huawei, Honor**: kalau HP tidak terbaca, pilih *Transfer files* saat kabelnya dicolok, atau nyalakan juga *Allow ADB debugging in charge only mode* di Developer options.
 
 Kalau versi di HP sudah ketinggalan, tombol yang sama memperbaruinya. Susunan tombol tidak hilang.
 
@@ -75,6 +76,8 @@ Kalau alamat PC berubah (misalnya tethering baru dinyalakan), PC menampilkan ala
 
 HP yang punya mode game bisa menganggap ML Controller sebagai game. Itu tidak masalah, tetapi matikan fitur yang meredupkan layar atau mengunci sentuhan saat game dianggap tidak dimainkan.
 
+Di Android 9, beberapa merek punya gestur kembali buatan sendiri yang tidak bisa dicegah aplikasi. Kalau joystick sering terputus di tepi layar, pakai navigasi tiga tombol.
+
 **Di Mobile Legends**, Settings > Controls:
 
 - *Skill Joystick Position*: **Tap Position**, supaya arah skill dihitung dari titik sentuh.
@@ -96,7 +99,7 @@ HP yang punya mode game bisa menganggap ML Controller sebagai game. Itu tidak ma
 1. Buka toko di ML, lalu tekan ikon layar.
 2. Video muncul dalam sekitar satu detik. Bingkainya sudah bisa disentuh sebelum videonya datang.
 3. Ketuk item, Beli, atau Jual tepat di gambarnya.
-4. Tekan **Tombol** di kiri atas untuk kembali. Gestur kembali juga bisa, tetapi hanya setelah bilah navigasi HP dimunculkan dengan mengusap dari tepi bawah.
+4. Tekan **Tombol** di kiri atas untuk kembali. Tombol atau gestur kembali juga bisa, tetapi hanya setelah bilah navigasi HP dimunculkan: usap dari tepi bawah kalau memakai navigasi gestur, atau dari tepi atas kalau memakai navigasi tiga tombol.
 
 Kalau videonya gagal, HP memakai gambar diam dan ikon panah melingkar muncul untuk mengambil gambar baru.
 
@@ -226,6 +229,8 @@ Perlu JDK 17 dan Android SDK dengan `platforms;android-37.2` dan `build-tools;36
 cd android
 .\gradlew.bat assembleRelease
 ```
+
+Pembuatannya gagal kalau ada kode yang memakai fungsi Android yang lebih baru dari Android 9 tanpa cadangan.
 
 Hasilnya `android\app\build\outputs\apk\release\app-release.apk`. Pasang dengan salah satu cara:
 

@@ -1,5 +1,6 @@
 package id.mlcontroller.video
 
+import android.annotation.SuppressLint
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
@@ -16,9 +17,13 @@ import kotlin.math.max
  * Mendekode H.264 langsung ke [surface]; setiap gambar ditampilkan begitu selesai, kecuali yang sudah basi
  * karena gambar yang lebih baru menyusul di belakangnya. Semua fungsi boleh
  * dipanggil dari thread mana pun. [onFirstFrame] dan [onFailed] dipanggil di thread decoder.
+ *
+ * [hurried] meminta chip bekerja secepat mungkin. Chip lama bisa menolaknya sebagai beban yang terlalu berat, dan
+ * decodernya mati; pakai false untuk mencoba lagi.
  */
 class VideoDecoder(
     private val surface: Surface,
+    private val hurried: Boolean,
     private val onFirstFrame: () -> Unit,
     private val onFailed: () -> Unit,
 ) {
@@ -88,6 +93,7 @@ class VideoDecoder(
         handler.post(onFailed)
     }
 
+    @SuppressLint("InlinedApi") // kunci latensi rendah hanya teks; Android 9 dan 10 mengabaikannya
     private fun open(config: ByteArray) {
         codec?.release()
         inputs.clear()
@@ -99,23 +105,26 @@ class VideoDecoder(
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, WIDTH, HEIGHT).apply {
             setByteBuffer("csd-0", ByteBuffer.wrap(config))
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_PACKET)
-            setInteger(MediaFormat.KEY_PRIORITY, 0)
             setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
             // Selebihnya diabaikan chip yang tidak mengenalnya. Di Oppo A38 (MediaTek), laju dan dorongan CPU ini
             // memendekkan decode dari sekitar 21 menjadi 15 ms.
             setInteger("vdec-lowlatency", 1)
-            setInteger(MediaFormat.KEY_OPERATING_RATE, OPERATING_RATE)
             setInteger("vendor.mtk.vdec.cpu.boost.mode.value", 1)
+            if (hurried) {
+                setInteger(MediaFormat.KEY_PRIORITY, 0)
+                setInteger(MediaFormat.KEY_OPERATING_RATE, OPERATING_RATE)
+            }
         }
         codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).also {
             it.setCallback(callback, handler)
             it.configure(format, surface, null, 0)
             it.setOnFrameRenderedListener({ _, _, _ -> onRendered() }, handler)
             it.start()
-            Log.i(TAG, "decoder ${it.name}, low latency ${supportsLowLatency(it)}")
+            Log.i(TAG, "decoder ${it.name}, low latency ${supportsLowLatency(it)}, dikebut $hurried")
         }
     }
 
+    @SuppressLint("InlinedApi") // Android 9 dan 10 menjawab tidak
     private fun supportsLowLatency(codec: MediaCodec) =
         codec.codecInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
             .isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency)

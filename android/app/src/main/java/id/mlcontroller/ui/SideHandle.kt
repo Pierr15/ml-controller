@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -52,7 +51,7 @@ class SideHandle(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     private var opened = false
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        systemGestureExclusionRects = listOf(Rect(0, 0, w, h))
+        blockBackGesture()
     }
 
     // Posisinya dihitung dari layar, bukan dari view ini, karena view ini ikut bergeser bersama jari.

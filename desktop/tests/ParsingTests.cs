@@ -71,7 +71,7 @@ public class ParsingTests
     [InlineData(false, "adb: failed to install x.apk: Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]", "RefusedByXiaomi")]
     [InlineData(false, "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package id.mlcontroller signatures do not match newer version]", "OtherSignature")]
     [InlineData(false, "Failure [INSTALL_FAILED_VERSION_DOWNGRADE]", "NewerInstalled")]
-    [InlineData(false, "Failure [INSTALL_FAILED_OLDER_SDK: Requires newer sdk version #30]", "AndroidTooOld")]
+    [InlineData(false, "Failure [INSTALL_FAILED_OLDER_SDK: Requires newer sdk version #28 (current version is #27)]", "AndroidTooOld")]
     [InlineData(false, "Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]", "StorageFull")]
     [InlineData(false, "Failure [INSTALL_FAILED_ABORTED: User rejected permissions]", "RefusedByPhone")]
     [InlineData(false, "error: device 'HPTIRUAN' not found", "CableLost")]

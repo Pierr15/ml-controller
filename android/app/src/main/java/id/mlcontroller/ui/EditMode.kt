@@ -5,10 +5,11 @@ import android.net.Uri
 import android.text.InputFilter
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doAfterTextChanged
@@ -551,7 +552,7 @@ internal class EditMode(
         val label = ui.controlPanel.label
         if (!label.hasFocus()) return
         label.clearFocus()
-        label.windowInsetsController?.hide(WindowInsets.Type.ime())
+        WindowCompat.getInsetsController(activity.window, label).hide(WindowInsetsCompat.Type.ime())
     }
 
     private fun notify(message: Int) = notify(activity.getString(message))

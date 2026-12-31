@@ -9,14 +9,14 @@ import android.os.SystemClock
 import android.text.InputFilter
 import android.text.method.DigitsKeyListener
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import id.mlcontroller.MlcApp
@@ -151,10 +151,7 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus || resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return
-        window.insetsController?.apply {
-            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsets.Type.systemBars())
-        }
+        window.hideSystemBars()
     }
 
     // ---- isian dan keypad ----
@@ -479,14 +476,14 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
     private fun keepClearOfSystemBars() {
         val side = (SIDE_DP * resources.displayMetrics.density).roundToInt()
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        ui.root.setOnApplyWindowInsetsListener { _, insets ->
-            val safe = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+        ViewCompat.setOnApplyWindowInsetsListener(ui.root) { _, insets ->
+            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val room = if (landscape) side else 0
             ui.content.setPadding(max(safe.left, room), safe.top, max(safe.right, room), safe.bottom)
             scan.scanClose.translationX = -safe.right.toFloat()
             scan.scanClose.translationY = safe.top.toFloat()
             scan.scanStatus.translationY = -safe.bottom.toFloat()
-            WindowInsets.CONSUMED
+            WindowInsetsCompat.CONSUMED
         }
     }
 

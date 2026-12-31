@@ -248,7 +248,7 @@ public partial class InstallPage : UserControl, IPage
         InstallProblem.RefusedByXiaomi or InstallProblem.RefusedByPhone => "HP menolak pemasangan",
         InstallProblem.OtherSignature => "Aplikasi lama harus dihapus dulu",
         InstallProblem.NewerInstalled => "Di HP sudah ada versi yang lebih baru",
-        InstallProblem.AndroidTooOld => "HP ini perlu Android 11 atau lebih baru",
+        InstallProblem.AndroidTooOld => "HP ini perlu Android 9 atau lebih baru",
         InstallProblem.StorageFull => "Penyimpanan HP penuh",
         InstallProblem.NoAnswer => "HP tidak menjawab",
         InstallProblem.CableLost => "Kabelnya terputus",

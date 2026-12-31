@@ -3,7 +3,7 @@ package id.mlcontroller.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.util.Log
@@ -94,8 +94,9 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        // Geseran dikirim begitu dibaca, tidak menunggu frame layar berikutnya.
-        requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER)
+        // Geseran dikirim begitu dibaca, tidak menunggu frame layar berikutnya. Android 9 dan 10 harus diminta di
+        // setiap sentuhan; lihat onPlayTouch().
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER)
     }
 
     override fun onDetachedFromWindow() {
@@ -107,7 +108,7 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         releaseTouches()
-        systemGestureExclusionRects = listOf(Rect(0, 0, w, h))
+        blockBackGesture()
         layout?.let(::configure)
         onSized?.invoke(w, h)
     }
@@ -130,6 +131,9 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     // ---- bermain ----
 
     private fun onPlayTouch(event: MotionEvent) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && event.actionMasked == MotionEvent.ACTION_DOWN) {
+            requestUnbufferedDispatch(event)
+        }
         val index = event.actionIndex
         val pointer = event.getPointerId(index)
         when (event.actionMasked) {

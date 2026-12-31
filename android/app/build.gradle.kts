@@ -14,11 +14,12 @@ android {
 
     defaultConfig {
         applicationId = "id.mlcontroller"
-        minSdk = 30
+        // ImageDecoder, yang membaca semua gambar di aplikasi ini, baru ada sejak Android 9.
+        minSdk = 28
         // Mulai 37, membuka koneksi ke PC di jaringan lokal butuh izin runtime ACCESS_LOCAL_NETWORK.
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.5.1"
+        versionCode = 14
+        versionName = "1.6.0"
     }
 
     buildFeatures {
@@ -28,6 +29,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Fungsi yang belum ada di Android lama menutup aplikasinya, jadi menemukannya harus menggagalkan APK rilis.
+    lint {
+        fatal += listOf("NewApi", "InlinedApi")
     }
 
     buildTypes {

@@ -1,6 +1,7 @@
 package id.mlcontroller.ui
 
 import android.widget.SeekBar
+import androidx.core.view.ViewCompat
 import id.mlcontroller.databinding.ViewSliderBinding
 import kotlin.math.roundToInt
 
@@ -39,6 +40,6 @@ internal class SliderRow(
 
     private fun show(value: Float) {
         ui.value.text = format(value)
-        ui.bar.stateDescription = ui.value.text
+        ViewCompat.setStateDescription(ui.bar, ui.value.text)
     }
 }

@@ -44,6 +44,9 @@ internal class LiveScreen(
     private var failures = 0
     private var playingSince = 0L
 
+    /** Menjadi false kalau decodernya gagal sebelum ada gambar: chip lama tidak selalu sanggup dikebut, tapi bisa memutar videonya. */
+    private var hurried = true
+
     init {
         ui.live.holder.addCallback(this)
     }
@@ -161,8 +164,15 @@ internal class LiveScreen(
     private inner class Session(surface: Surface) : VideoFeed.Listener {
         private val decoder = VideoDecoder(
             surface,
+            hurried,
             onFirstFrame = { ifCurrent { onPlaying() } },
-            onFailed = { ifCurrent { onEnded(null) } },
+            onFailed = {
+                ifCurrent {
+                    // Yang sempat menampilkan gambar berarti sanggup dikebut; gagalnya karena hal lain.
+                    if (state != State.PLAYING) hurried = false
+                    onEnded(null)
+                }
+            },
         )
         private var feed: VideoFeed? = null
 

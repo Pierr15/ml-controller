@@ -3,10 +3,9 @@ package id.mlcontroller.ui
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -80,9 +79,15 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
     /** Mematikan mode hemat daya WiFi, penyebab utama delay yang melonjak-lonjak. Tidak berpengaruh lewat USB. */
     private val wifiLock by lazy {
         applicationContext.getSystemService(WifiManager::class.java)
-            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "mlcontroller:kontrol")
+            ?.createWifiLock(wifiMode(), "mlcontroller:kontrol")
             ?.apply { setReferenceCounted(false) }
     }
+
+    /** Android 9 belum mengenal mode latensi rendah, dan memintanya di sana menutup aplikasi. */
+    @Suppress("DEPRECATION")
+    private fun wifiMode() =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+        else WifiManager.WIFI_MODE_FULL_HIGH_PERF
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -156,11 +161,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) return
-        window.insetsController?.apply {
-            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsets.Type.systemBars())
-        }
+        if (hasFocus) window.hideSystemBars()
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
