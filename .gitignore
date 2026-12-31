@@ -1,0 +1,18 @@
+# Pribadi, atau milik orang lain (screenshot Mobile Legends). Hanya di PC pembuatnya.
+/lokal/
+/MuMu-*.png
+/menu-hidden.jpg
+/PROMPT.md
+/docs/mockup-ui.html
+/docs/catatan-ui-komet.md
+
+# Rahasia
+*.jks
+*.keystore
+.env*
+
+# Hasil build
+node_modules/
+*.apk
+*.zip
+*.log

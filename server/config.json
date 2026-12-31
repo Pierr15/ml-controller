@@ -1,0 +1,8 @@
+{
+  "adb": "127.0.0.1:16384",
+  "adbExe": "",
+  "port": 8765,
+  "videoSize": 960,
+  "videoFps": 60,
+  "videoLog": false
+}

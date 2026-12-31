@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <id.mlcontroller.ui.BackdropView
+        android:id="@+id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Video layar ML dan peredupnya. Ukuran dan letaknya diatur LiveScreen. -->
+    <SurfaceView
+        android:id="@+id/live"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/live_dim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@android:color/black"
+        android:visibility="gone" />
+
+    <id.mlcontroller.ui.PadView
+        android:id="@+id/pad"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Bermain: delay, keadaan sambungan, layar ML, atur, putuskan. Bilahnya menelan sentuhan supaya
+         jari yang meleset dari ikon tidak diteruskan ke ML. -->
+    <LinearLayout
+        android:id="@+id/status_bar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="8dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_status"
+            android:clickable="true"
+            android:focusable="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp">
+
+            <ImageView
+                android:id="@+id/status_dot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/dot" />
+
+            <TextView
+                android:id="@+id/status_text"
+                style="@style/Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="12dp"
+                android:minWidth="48dp"
+                android:textFontWeight="500"
+                tools:text="8 ms" />
+
+            <LinearLayout
+                android:id="@+id/status_actions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/whole_screen"
+                    style="@style/IconButton"
+                    android:contentDescription="@string/whole_screen"
+                    android:src="@drawable/ic_screen"
+                    android:tooltipText="@string/whole_screen" />
+
+                <ImageButton
+                    android:id="@+id/edit"
+                    style="@style/IconButton"
+                    android:contentDescription="@string/edit"
+                    android:src="@drawable/ic_edit" />
+
+                <ImageButton
+                    android:id="@+id/disconnect"
+                    style="@style/IconButton"
+                    android:contentDescription="@string/disconnect"
+                    android:src="@drawable/ic_disconnect" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/status_detail"
+            style="@style/Text.Caption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_status"
+            android:gravity="center"
+            android:maxWidth="400dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:textColor="@color/text"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Mode Layar ML: ikon dan delay di sisi kiri, di luar bingkai. Lebarnya disamakan dengan sisi itu,
+         dan menelan sentuhan supaya jari yang meleset dari ikon tidak mengenai minimap. -->
+    <TextView
+        android:id="@+id/screen_note"
+        style="@style/Text.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="@string/screen_loading"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/screen_tools"
+        android:layout_width="60dp"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="8dp"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/buttons"
+            style="@style/IconButton"
+            android:contentDescription="@string/buttons"
+            android:src="@drawable/ic_screen"
+            android:tint="@color/accent"
+            android:tooltipText="@string/buttons" />
+
+        <ImageButton
+            android:id="@+id/refresh"
+            style="@style/IconButton"
+            android:layout_marginTop="4dp"
+            android:contentDescription="@string/refresh"
+            android:src="@drawable/ic_refresh"
+            android:tooltipText="@string/refresh" />
+
+        <TextView
+            android:id="@+id/screen_delay"
+            style="@style/Text.Caption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:maxLines="1"
+            tools:text="8 ms" />
+    </LinearLayout>
+
+    <!-- Mode edit -->
+    <LinearLayout
+        android:id="@+id/toolbar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_status"
+        android:orientation="horizontal"
+        android:padding="4dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/toolbar_actions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/add"
+                style="@style/Button.Quiet"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:drawableStart="@drawable/ic_add"
+                android:text="@string/add"
+                android:textColor="@color/text" />
+
+            <Button
+                android:id="@+id/detect"
+                style="@style/Button.Quiet"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:drawableStart="@drawable/ic_detect"
+                android:text="@string/detect"
+                android:textColor="@color/text" />
+
+            <Button
+                android:id="@+id/background"
+                style="@style/Button.Quiet"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:drawableStart="@drawable/ic_image"
+                android:text="@string/background"
+                android:textColor="@color/text" />
+
+            <Button
+                android:id="@+id/reset"
+                style="@style/Button.Quiet"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:drawableStart="@drawable/ic_reset"
+                android:text="@string/reset"
+                android:textColor="@color/text" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/cancel"
+            style="@style/Button.Quiet"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="@string/cancel" />
+
+        <Button
+            android:id="@+id/save"
+            style="@style/Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:paddingHorizontal="16dp"
+            android:text="@string/save" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/control_panel"
+        layout="@layout/panel_control"
+        android:layout_width="272dp"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/background_panel"
+        layout="@layout/panel_background"
+        android:layout_width="272dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/target_screen"
+        layout="@layout/screen_target"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/detect_screen"
+        layout="@layout/screen_detect"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+</FrameLayout>

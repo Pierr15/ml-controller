@@ -1,0 +1,413 @@
+import assert from 'node:assert/strict';
+import { EventEmitter, once } from 'node:events';
+import { afterEach, beforeEach, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+import WebSocket from 'ws';
+
+import { CLOSE_REPLACED, PhoneServer } from '../src/phone-server.js';
+import { CodeGuard } from '../src/session.js';
+
+const CODE = 'K7M2QX';
+const DOWN = 0;
+const UP = 1;
+const MOVE = 2;
+
+class FakeEmulator extends EventEmitter {
+  ready = true;
+  sent = [];
+  png = Buffer.from('89504e47', 'hex');
+
+  describe() {
+    return this.ready ? { siap: true, lebar: 1920, tinggi: 1080 } : { siap: false, pesan: 'MuMu mati' };
+  }
+
+  touch(...event) {
+    this.sent.push(event);
+  }
+
+  async screenshot() {
+    if (!this.ready) throw new Error('MuMu belum tersambung');
+    return this.png;
+  }
+}
+
+/** Klien yang menyimpan pesan sejak awal, supaya "halo" tidak terlewat. */
+class Phone {
+  texts = [];
+  binaries = [];
+
+  constructor(port, { kode = CODE, v = 1, path = '/' } = {}) {
+    this.ws = new WebSocket(`ws://127.0.0.1:${port}${path}?v=${v}&kode=${kode}`);
+    this.ws.on('message', (data, isBinary) => {
+      if (isBinary) this.binaries.push(data);
+      else this.texts.push(JSON.parse(data));
+    });
+    this.closed = new Promise((resolve) => {
+      this.ws.on('close', (code) => resolve(code));
+    });
+    this.status = new Promise((resolve) => {
+      this.ws.on('open', () => resolve(101));
+      this.ws.on('unexpected-response', (_req, res) => {
+        res.resume();
+        resolve(res.statusCode);
+      });
+      this.ws.on('error', () => {});
+    });
+  }
+
+  touch(...items) {
+    const b = Buffer.alloc(2 + items.length * 6);
+    b[0] = 1;
+    b[1] = items.length;
+    items.forEach(([action, id, x, y], i) => {
+      b[2 + i * 6] = action;
+      b[3 + i * 6] = id;
+      b.writeUInt16BE(x, 4 + i * 6);
+      b.writeUInt16BE(y, 6 + i * 6);
+    });
+    this.ws.send(b);
+  }
+}
+
+async function until(check, what) {
+  for (let i = 0; i < 200; i++) {
+    if (check()) return;
+    await sleep(5);
+  }
+  assert.fail(`tidak terjadi dalam 1 detik: ${what}`);
+}
+
+let emulator;
+let server;
+let port;
+
+async function startServer(options = {}) {
+  emulator = new FakeEmulator();
+  server = new PhoneServer({ code: CODE, emulator, ...options });
+  port = await server.listen(0, '127.0.0.1');
+}
+
+beforeEach(() => startServer());
+afterEach(() => server.close());
+
+test('kode benar diterima dan langsung mendapat keadaan MuMu', async () => {
+  const phone = new Phone(port);
+  assert.equal(await phone.status, 101);
+  await until(() => phone.texts.length > 0, 'halo');
+  assert.deepEqual(phone.texts[0], { tipe: 'halo', versi: 1, video: false, mumu: { siap: true, lebar: 1920, tinggi: 1080 } });
+});
+
+test('kode dengan huruf kecil tetap diterima', async () => {
+  assert.equal(await new Phone(port, { kode: CODE.toLowerCase() }).status, 101);
+});
+
+test('kode salah, kosong, atau kepanjangan ditolak 401 dan tidak pernah tersambung', async () => {
+  for (const kode of ['SALAH1', '', `${CODE}A`]) {
+    assert.equal(await new Phone(port, { kode }).status, 401, `kode "${kode}"`);
+  }
+  assert.equal(server.connected, false);
+});
+
+test('versi protokol lain ditolak 426', async () => {
+  assert.equal(await new Phone(port, { v: 2 }).status, 426);
+});
+
+test('lima kode salah memblokir alamat itu, juga untuk kode yang benar', async () => {
+  await server.close();
+  let now = 0;
+  await startServer({ guard: new CodeGuard({ maxFailures: 5, blockMs: 30_000, now: () => now }) });
+  for (let i = 0; i < 5; i++) assert.equal(await new Phone(port, { kode: 'SALAH1' }).status, 401);
+  assert.equal(await new Phone(port).status, 429);
+  now = 30_001;
+  assert.equal(await new Phone(port).status, 101);
+});
+
+test('permintaan HTTP biasa tidak membocorkan kode', async () => {
+  const response = await fetch(`http://127.0.0.1:${port}/`);
+  assert.equal(response.status, 404);
+  assert.doesNotMatch(await response.text(), new RegExp(CODE));
+});
+
+test('sentuhan dari dua jari diteruskan sesuai urutan', async () => {
+  const phone = new Phone(port);
+  await phone.status;
+  phone.touch([DOWN, 0, 100, 200]);
+  phone.touch([DOWN, 1, 300, 400], [MOVE, 0, 110, 200]);
+  phone.touch([UP, 1, 300, 400]);
+  await until(() => emulator.sent.length === 4, '4 sentuhan');
+  assert.deepEqual(emulator.sent, [[DOWN, 0, 100, 200], [DOWN, 1, 300, 400], [MOVE, 0, 110, 200], [UP, 1, 300, 400]]);
+});
+
+test('koneksi putus melepas semua sentuhan', async () => {
+  const phone = new Phone(port);
+  await phone.status;
+  phone.touch([DOWN, 0, 1, 2], [DOWN, 3, 5, 6]);
+  await until(() => emulator.sent.length === 2, 'jari turun');
+  phone.ws.terminate();
+  await until(() => emulator.sent.length === 4, 'jari dilepas');
+  assert.deepEqual(emulator.sent.slice(2), [[UP, 0, 1, 2], [UP, 3, 5, 6]]);
+  await until(() => !server.connected, 'server melupakan HP');
+});
+
+test('permintaan lepas semua dari HP (aplikasi diminimalkan)', async () => {
+  const phone = new Phone(port);
+  await phone.status;
+  phone.touch([DOWN, 0, 1, 2]);
+  phone.ws.send(Buffer.from([2]));
+  await until(() => emulator.sent.length === 2, 'jari dilepas');
+  assert.deepEqual(emulator.sent[1], [UP, 0, 1, 2]);
+});
+
+test('HP yang diam dianggap putus walaupun soketnya masih terbuka', async () => {
+  await server.close();
+  await startServer({ silentMs: 60, deadMs: 240 });
+  const phone = new Phone(port);
+  await phone.status;
+  phone.touch([DOWN, 0, 1, 2]);
+  await until(() => emulator.sent.length === 2, 'jari dilepas karena diam');
+  assert.deepEqual(emulator.sent[1], [UP, 0, 1, 2]);
+  assert.equal(server.connected, true);
+  await until(() => phone.texts.some((m) => m.tipe === 'lepas'), 'HP diberi tahu');
+
+  phone.touch([MOVE, 0, 9, 9]);
+  await sleep(30);
+  assert.equal(emulator.sent.length, 2, 'geser setelah dilepas tidak boleh menghidupkan jari');
+
+  assert.equal(await phone.closed, 1006);
+  await until(() => !server.connected, 'server melupakan HP');
+});
+
+test('HP yang diam dua kali dilepas dua kali', async () => {
+  await server.close();
+  await startServer({ silentMs: 60, deadMs: 2000 });
+  const phone = new Phone(port);
+  await phone.status;
+  for (const round of [1, 2]) {
+    phone.touch([DOWN, 0, round, round]);
+    await until(() => emulator.sent.length === round * 2, `jari dilepas ke-${round}`);
+    assert.deepEqual(emulator.sent.at(-1), [UP, 0, round, round]);
+  }
+});
+
+test('ping menjaga sentuhan yang ditahan dan dijawab dengan token yang sama', async () => {
+  await server.close();
+  await startServer({ silentMs: 80, deadMs: 300 });
+  const phone = new Phone(port);
+  await phone.status;
+  phone.touch([DOWN, 0, 1, 2]);
+  for (let i = 0; i < 10; i++) {
+    phone.ws.send(Buffer.from([3, 0, 0, 0, 0, 0, 0, 0, i]));
+    await sleep(20);
+  }
+  assert.deepEqual(emulator.sent, [[DOWN, 0, 1, 2]]);
+  assert.equal(phone.binaries[0].toString('hex'), '830000000000000000');
+});
+
+test('HP baru mengambil alih; sentuhan HP lama dilepas dan ditutup 4001', async () => {
+  const first = new Phone(port);
+  await first.status;
+  first.touch([DOWN, 0, 1, 2]);
+  await until(() => emulator.sent.length === 1, 'jari HP lama turun');
+
+  const second = new Phone(port);
+  await second.status;
+  assert.equal(await first.closed, CLOSE_REPLACED);
+  assert.deepEqual(emulator.sent, [[DOWN, 0, 1, 2], [UP, 0, 1, 2]]);
+  assert.equal(server.connected, true);
+
+  second.touch([DOWN, 0, 7, 7]);
+  await until(() => emulator.sent.length === 3, 'HP baru bisa menyentuh');
+});
+
+test('pesan yang masih datang dari HP lama setelah diambil alih diabaikan', async () => {
+  const first = new Phone(port);
+  await first.status;
+  first.ws.pause(); // HP lama belum membaca penutupan, jadi masih menganggap dirinya tersambung
+  await new Phone(port).status;
+  first.touch([DOWN, 0, 1, 2]);
+  await sleep(50);
+  assert.deepEqual(emulator.sent, []);
+  first.ws.resume();
+  assert.equal(await first.closed, CLOSE_REPLACED);
+});
+
+test('MuMu hilang: catatan jari dikosongkan dan HP diberi tahu', async () => {
+  const phone = new Phone(port);
+  await phone.status;
+  phone.touch([DOWN, 0, 1, 2]);
+  await until(() => emulator.sent.length === 1, 'jari turun');
+
+  emulator.ready = false;
+  emulator.emit('status');
+  await until(() => phone.texts.some((m) => m.tipe === 'mumu'), 'status MuMu');
+  assert.deepEqual(phone.texts.slice(1), [{ tipe: 'lepas' }, { tipe: 'mumu', siap: false, pesan: 'MuMu mati' }]);
+  phone.touch([MOVE, 0, 5, 5], [DOWN, 1, 5, 5]);
+
+  await sleep(30);
+  assert.equal(emulator.sent.length, 1, 'tidak ada sentuhan selama MuMu mati');
+  assert.equal(server.activeTouches, 0);
+});
+
+test('screenshot dikirim biner, kegagalan dikirim sebagai pesan', async () => {
+  const phone = new Phone(port);
+  await phone.status;
+  phone.ws.send(JSON.stringify({ tipe: 'screenshot' }));
+  await until(() => phone.binaries.length === 1, 'screenshot');
+  assert.equal(phone.binaries[0].toString('hex'), '8489504e47');
+
+  emulator.ready = false;
+  phone.ws.send(JSON.stringify({ tipe: 'screenshot' }));
+  await until(() => phone.texts.some((m) => m.tipe === 'screenshot_gagal'), 'pesan gagal');
+});
+
+test('pesan rusak menutup koneksi dan melepas sentuhan', async () => {
+  const phone = new Phone(port);
+  await phone.status;
+  phone.touch([DOWN, 0, 1, 2]);
+  phone.ws.send(Buffer.from([0x55]));
+  assert.equal(await phone.closed, 1002);
+  await until(() => emulator.sent.length === 2, 'jari dilepas');
+});
+
+test('menutup server melepas sentuhan', async () => {
+  const phone = new Phone(port);
+  await phone.status;
+  phone.touch([DOWN, 0, 1, 2]);
+  await until(() => emulator.sent.length === 1, 'jari turun');
+  await server.close();
+  assert.deepEqual(emulator.sent[1], [UP, 0, 1, 2]);
+  assert.equal(await phone.closed, 1001);
+  await startServer();
+});
+
+test('port yang sudah dipakai melempar EADDRINUSE', async () => {
+  const other = new PhoneServer({ code: CODE, emulator: new FakeEmulator() });
+  await assert.rejects(other.listen(port, '127.0.0.1'), { code: 'EADDRINUSE' });
+});
+
+class FakeVideo extends EventEmitter {
+  started = false;
+  stopped = false;
+
+  start() {
+    this.started = true;
+  }
+
+  stop() {
+    this.stopped = true;
+  }
+}
+
+/** Server dengan video palsu, HP yang tersambung, dan catatan video yang pernah dibuat. */
+async function startWithVideo(options = {}) {
+  await server.close();
+  const videos = [];
+  await startServer({
+    createVideo: () => {
+      videos.push(new FakeVideo());
+      return videos.at(-1);
+    },
+    ...options,
+  });
+  const phone = new Phone(port);
+  await phone.status;
+  const watch = async () => {
+    const viewer = new Phone(port, { path: '/video' });
+    assert.equal(await viewer.status, 101);
+    return viewer;
+  };
+  return { videos, phone, watch };
+}
+
+test('video dikirim lewat koneksi kedua dan tidak mengganti HP yang tersambung', async () => {
+  const { videos, phone, watch } = await startWithVideo();
+  await until(() => phone.texts.length > 0, 'halo');
+  assert.equal(phone.texts[0].video, true);
+
+  const viewer = await watch();
+  assert.equal(videos[0].started, true);
+  videos[0].emit('size', { width: 1280, height: 720 });
+  videos[0].emit('packet', { config: true, key: false, data: Buffer.from('aa', 'hex') });
+  videos[0].emit('packet', { config: false, key: true, data: Buffer.from('bbcc', 'hex') });
+  videos[0].emit('packet', { config: false, key: false, data: Buffer.from('dd', 'hex') });
+  await until(() => viewer.binaries.length === 3, 'tiga paket');
+  assert.deepEqual(viewer.texts, [{ tipe: 'video', lebar: 1280, tinggi: 720 }]);
+  assert.deepEqual(viewer.binaries.map((b) => b.toString('hex')), ['8502aa', '8501bbcc', '8500dd']);
+
+  phone.touch([DOWN, 0, 1, 2]);
+  await until(() => emulator.sent.length === 1, 'sentuhan tetap jalan');
+});
+
+test('video ditolak tanpa kode yang benar, tanpa HP, dan di server tanpa video', async () => {
+  assert.equal(await new Phone(port, { path: '/video' }).status, 409, 'tanpa HP');
+  await new Phone(port).status;
+  assert.equal(await new Phone(port, { path: '/video' }).status, 409, 'server tanpa video');
+
+  const { videos, phone } = await startWithVideo();
+  assert.equal(await new Phone(port, { path: '/video', kode: 'SALAH1' }).status, 401);
+  assert.deepEqual(videos, []);
+  assert.equal(phone.ws.readyState, WebSocket.OPEN);
+});
+
+test('video berhenti saat penontonnya pergi, HP putus, atau penonton baru datang', async () => {
+  const { videos, phone, watch } = await startWithVideo();
+  const first = await watch();
+  first.ws.close();
+  await until(() => videos[0].stopped, 'penonton pergi');
+
+  const second = await watch();
+  const third = await watch();
+  assert.equal(await second.closed, 1000);
+  assert.equal(videos[1].stopped, true);
+  assert.equal(videos[2].stopped, false);
+
+  phone.ws.terminate();
+  assert.equal(await third.closed, 1000);
+  assert.equal(videos[2].stopped, true);
+});
+
+test('video yang gagal dilaporkan ke HP; kontrolnya tetap tersambung', async () => {
+  const { videos, phone, watch } = await startWithVideo();
+  const viewer = await watch();
+  videos[0].emit('end', 'MuMu tidak bisa membuat video H.264');
+  assert.equal(await viewer.closed, 1000);
+  assert.deepEqual(viewer.texts, [{ tipe: 'video_gagal', pesan: 'MuMu tidak bisa membuat video H.264' }]);
+  assert.equal(phone.ws.readyState, WebSocket.OPEN);
+
+  const other = await watch();
+  emulator.ready = false;
+  emulator.emit('status');
+  assert.equal(await other.closed, 1000);
+  assert.equal(videos[1].stopped, true);
+
+  const early = await watch();
+  assert.equal(await early.closed, 1000);
+  assert.equal(videos[2].started, false, 'tidak dimulai selama MuMu mati');
+});
+
+test('video HP yang putus baru dihentikan setelah HP-nya dianggap pergi', async () => {
+  const { phone, watch } = await startWithVideo();
+  await watch();
+  const seen = [];
+  server.on('video', (on) => { if (!on) seen.push(server.connected); });
+  phone.ws.terminate();
+  await until(() => seen.length === 1, 'video berhenti');
+  assert.deepEqual(seen, [false], 'supaya tidak ada proses video baru yang disiapkan untuk HP yang sudah pergi');
+});
+
+test('gambar yang lama telat dilaporkan ke pemakai server', async () => {
+  const { videos, watch } = await startWithVideo();
+  await watch();
+  const late = once(server, 'late', { signal: AbortSignal.timeout(3000) });
+  const show = (age) => videos[0].emit('packet', {
+    config: false, key: true, capturedAt: performance.now() - age, data: Buffer.from('aa', 'hex'),
+  });
+  show(0);
+  for (let i = 0; i < 12; i++) {
+    show(200);
+    await sleep(40);
+  }
+  show(0);
+  const [{ worstMs }] = await late;
+  assert.ok(worstMs > 150, String(worstMs));
+});

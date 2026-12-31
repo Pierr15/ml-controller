@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alamat PC selalu berubah-ubah dan hanya ada di jaringan lokal, jadi ws:// diizinkan untuk semua alamat. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

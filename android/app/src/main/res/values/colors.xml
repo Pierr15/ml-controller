@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Netral grafit. Aksen diambil dari sabit emas di sekeliling ikon skill ML. -->
+    <color name="page">#141415</color>
+    <color name="card">#19191B</color>
+    <color name="raised">#232325</color>
+    <color name="raised_strong">#38383B</color>
+    <color name="hairline">#1AEDEDED</color>
+    <color name="ripple">#24EDEDED</color>
+
+    <color name="text">#EDEDED</color>
+    <color name="text_secondary">#A1A1A6</color>
+    <color name="text_muted">#8B8B91</color>
+
+    <color name="accent">#DFC469</color>
+    <color name="on_accent">#1A1608</color>
+    <color name="danger">#F0696D</color>
+    <color name="positive">#4CC38A</color>
+</resources>

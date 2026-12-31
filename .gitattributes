@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# Server menolak jalan kalau SHA-256 berkas ini berubah.
+server/vendor/scrcpy-server-v* binary
+*.bin binary
+*.jar binary
+*.jpg binary
+*.ttf binary

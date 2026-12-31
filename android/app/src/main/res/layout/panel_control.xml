@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="272dp"
+    android:layout_height="match_parent"
+    android:background="@color/card"
+    android:clickable="true"
+    android:clipToPadding="false"
+    android:focusable="false"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Text.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:labelFor="@id/label"
+                android:text="@string/label" />
+
+            <EditText
+                android:id="@+id/label"
+                style="@style/Field"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="16dp"
+                android:fontFamily="@font/plex_sans"
+                android:imeOptions="actionDone|flagNoExtractUi|flagNoFullscreen"
+                android:importantForAutofill="no"
+                android:inputType="text|textNoSuggestions" />
+        </LinearLayout>
+
+        <RadioGroup
+            android:id="@+id/kind"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_track"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <RadioButton
+                android:id="@+id/kind_joystick"
+                style="@style/Segment"
+                android:text="@string/kind_joystick" />
+
+            <RadioButton
+                android:id="@+id/kind_drag"
+                style="@style/Segment"
+                android:layout_weight="1.2"
+                android:text="@string/kind_drag" />
+
+            <RadioButton
+                android:id="@+id/kind_tap"
+                style="@style/Segment"
+                android:layout_weight="0.7"
+                android:text="@string/kind_tap" />
+        </RadioGroup>
+
+        <include
+            android:id="@+id/size"
+            layout="@layout/view_slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" />
+
+        <LinearLayout
+            android:id="@+id/drag_options"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/sensitivity"
+                layout="@layout/view_slider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                android:id="@+id/cancel_note"
+                style="@style/Text.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="12dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/mark_target"
+                style="@style/Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.2"
+                android:paddingHorizontal="8dp"
+                android:text="@string/target" />
+
+            <Button
+                android:id="@+id/mark_cancel"
+                style="@style/Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:paddingHorizontal="8dp"
+                android:text="@string/cancel_area" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/delete"
+            style="@style/Button.Quiet"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/delete"
+            android:textColor="@color/danger" />
+    </LinearLayout>
+</ScrollView>

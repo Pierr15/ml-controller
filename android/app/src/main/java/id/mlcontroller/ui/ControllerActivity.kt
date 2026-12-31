@@ -1,0 +1,380 @@
+package id.mlcontroller.ui
+
+import android.graphics.Bitmap
+import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.Bundle
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.core.view.isVisible
+import id.mlcontroller.MlcApp
+import id.mlcontroller.R
+import id.mlcontroller.databinding.ActivityControllerBinding
+import id.mlcontroller.link.LinkState
+import id.mlcontroller.link.PcLink
+import id.mlcontroller.pad.BackgroundKind
+import id.mlcontroller.pad.DefaultLayout
+import id.mlcontroller.pad.PadBackground
+import id.mlcontroller.pad.PadLayout
+import id.mlcontroller.store.SavedAddress
+import org.json.JSONException
+
+/** Layar bermain: tombol di seluruh layar, delay di tengah atas, dan pintu masuk ke mode edit dan Layar ML. */
+class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listener {
+    private val app get() = application as MlcApp
+    private val link get() = app.link
+    private val editOnly by lazy { intent.getBooleanExtra(EXTRA_EDIT_ONLY, false) }
+    private lateinit var ui: ActivityControllerBinding
+    private lateinit var editMode: EditMode
+    private lateinit var screenMode: ScreenMode
+    private lateinit var live: LiveScreen
+
+    /** Null sampai pemakai menyimpan; selama itu layout awal mengikuti ukuran layar. */
+    private var saved: PadLayout? = null
+    private var layout: PadLayout? = null
+    var screenAspect = DEFAULT_ASPECT
+        private set
+
+    /** Bentuk layar ML yang dilaporkan MuMu; null selama belum pernah tersambung dengan ML terbuka. */
+    var knownAspect: Float? = null
+        private set
+    private var restoredEdit: PadLayout? = null
+    private var delayMs: Int? = null
+
+    /** Latar yang terakhir diminta dan gambarnya, supaya menggeser peredup tidak mendekode ulang. */
+    private var background: PadBackground? = null
+    private var picture: Pair<BackgroundKind, Bitmap?>? = null
+    private var pictureLoading: BackgroundKind? = null
+    private var pictureRequest = 0
+    var playable = false
+        private set
+
+    /** Server di PC bisa mengirim video. Diingat selama putus, supaya tampilannya tidak berganti-ganti. */
+    private var videoOffered = false
+
+    /** Layar ML ditampilkan sebagai video; false berarti memakai gambar diam. */
+    val usesVideo get() = videoOffered && live.state != LiveScreen.State.FAILED
+    val videoStarting get() = live.state == LiveScreen.State.STARTING
+
+    private var onImagePicked: ((Uri) -> Unit)? = null
+    private val imagePicker = registerForActivityResult(PickVisualMedia()) { uri ->
+        // Aplikasi yang sempat dimatikan sistem selama galeri terbuka tidak tahu lagi gambarnya untuk apa.
+        val use = onImagePicked
+        if (uri != null) {
+            if (use != null) use(uri) else Toast.makeText(this, R.string.pick_again, Toast.LENGTH_LONG).show()
+        }
+        onImagePicked = null
+    }
+
+    /** Mematikan mode hemat daya WiFi, penyebab utama delay yang melonjak-lonjak. Tidak berpengaruh lewat USB. */
+    private val wifiLock by lazy {
+        applicationContext.getSystemService(WifiManager::class.java)
+            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "mlcontroller:kontrol")
+            ?.apply { setReferenceCounted(false) }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        enableEdgeToEdge(DARK_BARS, DARK_BARS)
+        ui = ActivityControllerBinding.inflate(layoutInflater)
+        setContentView(ui.root)
+
+        saved = app.layouts.load()
+        restoredEdit = savedInstanceState?.getString(STATE_EDIT)?.let {
+            try {
+                PadLayout.fromJson(it)
+            } catch (_: JSONException) {
+                null
+            }
+        }
+
+        // Draf gambar dari mode edit yang tidak sempat ditutup, misalnya aplikasinya digeser dari layar terbaru.
+        if (restoredEdit == null) app.inBackground({ app.images.dropDrafts() }) {}
+
+        editMode = EditMode(this, ui, app)
+        screenMode = ScreenMode(this, ui, app)
+        live = LiveScreen(ui, link, window, ::onLiveChanged)
+        ui.pad.listener = this
+        ui.pad.onSized = { width, height -> ui.pad.post { onPadSized(width, height) } }
+        ui.wholeScreen.setOnClickListener { useScreenMode(true) }
+        ui.buttons.setOnClickListener { useScreenMode(false) }
+        ui.edit.setOnClickListener { startEditing() }
+        ui.disconnect.setOnClickListener { askDisconnect() }
+        onBackPressedDispatcher.addCallback(this) {
+            when {
+                editMode.active -> editMode.goBack()
+                screenMode.active -> useScreenMode(false)
+                else -> askDisconnect()
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        link.listener = this
+        if (!editOnly) link.resume(SavedAddress(this).load())
+        wifiLock?.acquire()
+    }
+
+    override fun onPause() {
+        ui.pad.releaseTouches()
+        link.releaseTouches()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        wifiLock?.release()
+        if (link.listener === this) link.listener = null
+        playable = false
+        arrangeLive()
+        screenMode.onHidden()
+        // Saat ditutup lewat tombol Putuskan, koneksi sudah diurus; di sini hanya untuk aplikasi diminimalkan.
+        if (!isFinishing) link.pause()
+        super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        (editMode.workingCopy ?: restoredEdit)?.let { outState.putString(STATE_EDIT, it.toJson()) }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) return
+        window.insetsController?.apply {
+            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsets.Type.systemBars())
+        }
+    }
+
+    // ---- layout ----
+
+    private fun onPadSized(width: Int, height: Int) {
+        // Saat layar baru berputar, ukuran pertama bisa masih potret.
+        if (width <= height || editMode.active) return
+        useLayout(saved ?: DefaultLayout.create(width, height))
+        placeScreen()
+
+        val unfinished = restoredEdit
+        restoredEdit = null
+        if (editOnly || unfinished != null) startEditing(unfinished)
+    }
+
+    private fun useLayout(next: PadLayout) {
+        layout = next
+        ui.pad.show(next, screenAspect)
+        showBackground(next.background, reload = true)
+    }
+
+    private fun startEditing(unfinished: PadLayout? = null) {
+        val current = layout ?: return
+        editMode.start(current, unfinished ?: current)
+        arrangeBars()
+    }
+
+    fun onEditFinished(result: PadLayout?) {
+        if (result != null) saved = result
+        arrangeBars()
+        layout?.let { useLayout(result ?: it) }
+        if (editOnly || link.state is LinkState.Refused) finish()
+    }
+
+    /** Di mode Layar ML, bilah atas akan menutupi layar ML, jadi hanya muncul selama MuMu belum terjangkau. */
+    private fun arrangeBars() {
+        ui.statusBar.isVisible = !editMode.active && !(screenMode.active && playable)
+        ui.statusActions.isVisible = !screenMode.active
+        ui.screenTools.isVisible = screenMode.active
+    }
+
+    private fun useScreenMode(on: Boolean) {
+        if (on) {
+            live.retry()
+            screenMode.start()
+        } else {
+            screenMode.stop()
+            background?.let(::showBackground)
+        }
+        arrangeLive()
+        arrangeBars()
+    }
+
+    // ---- video ----
+
+    /** Video hanya jalan selama ada yang menampilkannya: mode Layar ML, atau latar ML langsung. */
+    private fun arrangeLive() {
+        val behind = background?.takeIf { it.kind == BackgroundKind.LIVE && !editMode.showsScreenshot }
+        val visible = screenMode.active || behind != null
+        if (playable && videoOffered && visible && ui.pad.width > ui.pad.height) {
+            live.show(ui.pad.screenFrame, dim = if (screenMode.active) 0f else behind?.dim ?: 0f)
+        } else {
+            live.hide()
+        }
+    }
+
+    private fun onLiveChanged() {
+        if (live.state == LiveScreen.State.FAILED) {
+            val reason = live.problem
+            val text = getString(R.string.video_failed)
+            Toast.makeText(this, if (reason.isNullOrEmpty()) text else "$text. $reason", Toast.LENGTH_LONG).show()
+        }
+        screenMode.onLiveChanged()
+    }
+
+    /** Samakan bingkai layar ML dengan ukuran layar HP dan layar MuMu yang sekarang. */
+    private fun placeScreen() {
+        screenMode.place()
+        if (!screenMode.active) background?.let(::showBackground) else arrangeLive()
+    }
+
+    // ---- latar ----
+
+    /**
+     * Gambar dibaca di latar belakang, jadi menyusul sesaat setelah tombolnya. [reload] dipakai kalau
+     * berkas gambarnya baru berubah. Selama tombol ditata, yang tampil screenshot ML di letak yang sama
+     * dengan latar bermainnya.
+     */
+    fun showBackground(next: PadBackground, reload: Boolean = false) {
+        background = next
+        if (reload) {
+            picture = null
+            pictureLoading = null
+        }
+        // Latar bermain dipasang lagi setelah keluar dari mode Layar ML.
+        if (screenMode.active) return
+        arrangeLive()
+        val editing = editMode.showsScreenshot
+        val kind = if (editing) BackgroundKind.SCREENSHOT else next.kind
+        val dim = if (kind == next.kind) next.dim else EDIT_DIM
+        val ready = picture
+        when {
+            kind == BackgroundKind.BLACK -> ui.backdrop.show(kind, null, 0f)
+            kind == BackgroundKind.LIVE -> ui.backdrop.showScreen(null, ui.pad.screenFrame)
+            ready == null || ready.first != kind -> if (pictureLoading != kind) loadPicture(kind)
+            next.kind == BackgroundKind.LIVE -> ui.backdrop.showScreen(ready.second, ui.pad.screenFrame, dim)
+            else -> ui.backdrop.show(kind, ready.second, dim, soft = !editing)
+        }
+    }
+
+    private fun loadPicture(kind: BackgroundKind) {
+        pictureLoading = kind
+        val request = ++pictureRequest
+        app.inBackground({ if (kind == BackgroundKind.CUSTOM) app.images.custom() else app.images.screenshot() }) {
+            if (request != pictureRequest) return@inBackground
+            pictureLoading = null
+            picture = kind to it.getOrNull()
+            background?.let(::showBackground)
+        }
+    }
+
+    fun pickImage(onPicked: (Uri) -> Unit) {
+        onImagePicked = onPicked
+        imagePicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+    }
+
+    // ---- sentuhan ----
+
+    override fun onTouches(frame: ByteArray) = link.sendTouches(frame)
+
+    override fun onControlSelected() = editMode.showSelection()
+
+    override fun onControlDragged(finished: Boolean) = editMode.onDragged(finished)
+
+    override fun onTouchesDropped() = ui.pad.releaseTouches()
+
+    // ---- status ----
+
+    override fun onLinkState(state: LinkState) {
+        if (state !is LinkState.Connected) delayMs = null
+        // Tombol yang ditekan selama PC atau MuMu putus tidak pernah sampai ke game, jadi jangan ditampilkan aktif.
+        val ready = state is LinkState.Connected && state.emulator.ready
+        if (ready && !playable) ui.pad.releaseTouches()
+        playable = ready
+        if (state is LinkState.Connected) videoOffered = state.video
+        arrangeBars()
+        when (state) {
+            LinkState.Off -> showStatus(R.string.status_offline, R.color.text_muted)
+            is LinkState.Connecting -> showStatus(
+                if (state.problem == null) R.string.status_connecting else R.string.status_reconnecting,
+                R.color.danger,
+                if (state.attempt > HINT_AFTER_ATTEMPTS) getString(R.string.status_reconnect_hint) else null,
+            )
+            is LinkState.Refused -> {
+                showStatus(R.string.status_offline, R.color.danger)
+                // Alasannya ditampilkan di layar sambungkan. Layout yang sedang ditata tidak dibuang.
+                if (!editMode.active && restoredEdit == null) finish()
+            }
+            is LinkState.Connected -> {
+                val emulator = state.emulator
+                if (emulator.ready) {
+                    showStatus(R.string.status_connecting, R.color.positive)
+                    showDelay()
+                    useAspect(emulator.width, emulator.height)
+                } else {
+                    showStatus(R.string.status_mumu_waiting, R.color.danger, emulator.message)
+                }
+            }
+        }
+        arrangeLive()
+        if (ready) screenMode.onReachable()
+    }
+
+    override fun onDelay(ms: Int) {
+        delayMs = ms
+        val state = link.state
+        if (state is LinkState.Connected && state.emulator.ready) showDelay()
+    }
+
+    private fun showDelay() {
+        val ms = delayMs ?: return
+        val text = getString(R.string.status_delay, ms)
+        for (view in listOf(ui.statusText, ui.screenDelay)) {
+            // Mengganti teks menggambar ulang lapisan di atas video, dan kabar ini datang dua kali per detik.
+            if (view.text.toString() == text) continue
+            view.text = text
+            view.contentDescription = getString(R.string.status_delay_description, ms)
+            view.setTextColor(getColor(if (ms > SLOW_MS) R.color.danger else R.color.text))
+        }
+    }
+
+    private fun showStatus(text: Int, dot: Int, detail: String? = null) {
+        ui.statusText.setText(text)
+        ui.statusText.contentDescription = null
+        ui.statusText.setTextColor(getColor(R.color.text))
+        ui.statusDot.setColorFilter(getColor(dot))
+        ui.statusDetail.text = detail
+        ui.statusDetail.isVisible = !detail.isNullOrEmpty()
+        ui.screenDelay.text = null
+    }
+
+    private fun useAspect(width: Int, height: Int) {
+        // MuMu yang masih potret berarti ML belum dibuka; titik tujuan tetap dihitung untuk lanskap.
+        val aspect = if (width > height) width.toFloat() / height else DEFAULT_ASPECT
+        if (width > height) knownAspect = aspect
+        if (aspect == screenAspect) return
+        screenAspect = aspect
+        layout?.let { ui.pad.show(it, aspect) }
+        placeScreen()
+    }
+
+    private fun askDisconnect() = confirm(R.string.disconnect_question, R.string.disconnect, R.string.stay) {
+        link.pause()
+        finish()
+    }
+
+    companion object {
+        const val EXTRA_EDIT_ONLY = "edit_only"
+        private const val STATE_EDIT = "layout_sedang_ditata"
+        private const val DEFAULT_ASPECT = 16f / 9f
+        private const val EDIT_DIM = 0.5f
+        private const val SLOW_MS = 60
+        private const val HINT_AFTER_ATTEMPTS = 4
+    }
+}

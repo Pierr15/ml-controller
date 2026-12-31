@@ -1,0 +1,120 @@
+# Protokol HP ↔ PC (versi 1)
+
+Satu koneksi WebSocket untuk kontrol, dan satu lagi selama video layar ML terlihat. HP yang menghitung titik tujuan; server hanya mengubahnya menjadi piksel MuMu dan meneruskannya ke scrcpy-server.
+
+## Alamat dan kode sesi
+
+```
+ws://192.168.42.100:8765/?v=1&kode=K7M2QX&lain=192.168.1.3
+```
+
+Teks inilah isi QR. `v` adalah versi protokol, `kode` kode sesi acak yang dibuat setiap kali server dijalankan, dan `lain` alamat IP lain milik PC (port sama). HP mengetes semua alamat sekaligus lewat TCP. Alamat pertama (USB kalau ada) diberi waktu 150 ms lebih dulu; setelah itu dipakai alamat paling awal di daftar yang sudah menjawab.
+
+Koneksi yang ditolak dijawab sebelum WebSocket terbentuk:
+
+| HTTP | Arti |
+|---|---|
+| 400 | alamat permintaan tidak bisa dibaca |
+| 401 | kode sesi salah |
+| 409 | `/video` diminta tanpa HP yang tersambung, atau server tidak punya video |
+| 426 | versi protokol tidak cocok |
+| 429 | lima kode salah dari alamat itu; diblokir 30 detik |
+
+## Pesan biner
+
+Semua angka big-endian.
+
+| Arah | Isi | Arti |
+|---|---|---|
+| HP → PC | `01 n` lalu n × `aksi id x x y y` | sentuhan, n = 1 sampai 10 |
+| HP → PC | `02` | lepas semua sentuhan |
+| HP → PC | `03` + 8 byte token | ping |
+| PC → HP | `83` + 8 byte token yang sama | jawaban ping |
+| PC → HP | `84` + berkas PNG | screenshot MuMu |
+| PC → HP, `/video` | `85` + tanda + H.264 | satu paket video |
+
+`aksi`: 0 turun, 1 angkat, 2 geser. `id`: 0 sampai 31, satu id untuk satu jari. `x` dan `y`: 0 sampai 65535, pecahan dari lebar dan tinggi layar MuMu.
+
+Contoh, jari id 1 turun di titik (0,5; 0,25):
+
+```
+01 01  00 01 80 00 40 00
+```
+
+## Pesan teks (JSON)
+
+PC → HP:
+
+```json
+{"tipe":"halo","versi":1,"video":true,"mumu":{"siap":true,"lebar":1920,"tinggi":1080}}
+{"tipe":"mumu","siap":false,"pesan":"MuMu tidak menjawab di 127.0.0.1:16384"}
+{"tipe":"lepas"}
+{"tipe":"screenshot_gagal","pesan":"MuMu belum tersambung"}
+```
+
+`lepas` dikirim kalau server melepas sentuhan atas keputusannya sendiri, supaya tampilan di HP ikut kembali ke posisi lepas.
+
+HP → PC:
+
+```json
+{"tipe":"screenshot"}
+```
+
+## Video
+
+```
+ws://192.168.42.100:8765/video?v=1&kode=K7M2QX
+```
+
+HP membuka koneksi ini hanya kalau `halo` berisi `"video":true`; server versi lama akan mengiranya HP baru. Server menjalankan proses scrcpy-server kedua selama koneksi ini terbuka, jadi kegagalan video tidak memutus kontrol. Ukurannya dikirim dulu, lalu paket videonya:
+
+```json
+{"tipe":"video","lebar":1280,"tinggi":720}
+{"tipe":"video_gagal","pesan":"MuMu tidak bisa membuat video H.264"}
+```
+
+Tanda di byte kedua: `01` gambar kunci, `02` pengaturan decoder (SPS dan PPS), `00` gambar biasa. Isinya H.264 Annex B apa adanya dari scrcpy-server. Pengaturan decoder yang berbeda berarti layar MuMu berputar.
+
+Kalau gambar tertahan lebih dari 0,5 detik sebelum terkirim ke HP, server membuang gambar sampai gambar kunci berikutnya (paling lama satu detik). Koneksi video ditutup kalau koneksi kontrolnya putus, MuMu terputus, atau HP membuka video baru.
+
+MuMu hanya punya encoder software. Dengan `complexity` bawaannya, 1280×720 60 fps telat sekitar 280 ms; dengan `complexity=0` sekitar 25 ms (diukur 2026-12-28 di layar Settings yang digulir, dari waktu gambar dibuat sampai tiba di PC).
+
+Di ML mode practice (2026-12-30), umur gambar saat tiba di PC pada 1280×720 60 fps p50 22 ms dan p95 95 ms, dan encodernya hanya mencapai 53 fps. Pada 960×540 60 fps p50 12 ms, p95 21 ms, dan 59 fps, dengan CPU PC 32% dibanding 47%. Karena itu bawaannya 960.
+
+`max_fps` hanya dikirim kalau `videoFps` di bawah 60. Pembatas Android membagi waktu menjadi petak kaku 1/fps detik dan membuang gambar kedua di petak yang sama. Di rekaman 2026-12-30, 4.172 gambar tidak pernah melanggar petak itu, sedangkan petak yang digeser 2-16 ms dilanggar rata-rata 461 kali. Karena petaknya bergeser pelan terhadap layar 60 Hz, gambar yang lebih baru bisa terbuang selama beberapa menit lalu normal lagi.
+
+`video-qp-min=24` membatasi mutunya. Tanpa itu gambar kunci di layar diam mencapai 260 KB dan gambar yang telat paling lama 235 ms; dengan itu sekitar 85 KB dan 60 ms (diukur dengan dua encoder jalan bersamaan).
+
+Selama HP tersambung dan tidak menonton, server menyimpan satu proses scrcpy-server untuk video yang menunggu disambung. Video mulai dalam sekitar 155 ms, bukan 690 ms.
+
+## Kapan sentuhan dilepas
+
+Server melepas semua jari kalau:
+
+- HP meminta (`02`), atau WebSocket tertutup,
+- tidak ada pesan apa pun dari HP selama 1,5 detik (HP mengirim ping tiap 0,5 detik),
+- HP lain mengambil alih; HP lama ditutup dengan kode 4001 dan tidak menyambung ulang sendiri,
+- server dihentikan (kode 1001), atau HP mengirim pesan biner yang tidak dikenal (kode 1002).
+
+Koneksi yang diam lebih dari 6 detik diputus.
+
+## Pesan ke scrcpy-server 3.3.4
+
+Acuan: `app/src/control_msg.c` dan `server/.../control/ControlMessageReader.java` pada tag `v3.3.4`. Selalu 32 byte:
+
+| Offset | Ukuran | Isi |
+|---|---|---|
+| 0 | 1 | tipe = 2 (INJECT_TOUCH_EVENT) |
+| 1 | 1 | aksi: 0 turun, 1 angkat, 2 geser |
+| 2 | 8 | pointer id |
+| 10 | 4 | x (piksel) |
+| 14 | 4 | y (piksel) |
+| 18 | 2 | lebar layar |
+| 20 | 2 | tinggi layar |
+| 22 | 2 | tekanan, 0xffff = 1,0 |
+| 24 | 4 | actionButton, 0 untuk jari |
+| 28 | 4 | buttons, 0 untuk jari |
+
+Kalau sambungan ke scrcpy-server mati saat jari menempel (misalnya adb dimatikan program lain), Android tetap menganggap jari itu ada dan membuang sentuhan baru yang susunan jarinya berbeda. Karena itu sesi berikutnya dibuka dengan aksi 3 (`ACTION_CANCEL`) untuk susunan slot yang sama; lihat `cancelStaleTouches` di `server/src/emulator.js`. Aksi 3 satu jari saja tidak cukup kalau ada dua jari yang tertinggal (diuji di MuMu, Android 15).
+
+Dengan `video=false`, scrcpy-server mengabaikan lebar dan tinggi layar lalu memakai x, y apa adanya, jadi server membaca sendiri resolusi MuMu (`dumpsys window displays`).
