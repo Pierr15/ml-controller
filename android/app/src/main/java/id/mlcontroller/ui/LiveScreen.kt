@@ -44,7 +44,10 @@ internal class LiveScreen(
     private var failures = 0
     private var playingSince = 0L
 
-    /** Menjadi false kalau decodernya gagal sebelum ada gambar: chip lama tidak selalu sanggup dikebut, tapi bisa memutar videonya. */
+    /**
+     * Menjadi false kalau decodernya gagal sebelum ada gambar, atau gagal berturut-turut: chip lama tidak selalu
+     * sanggup dikebut, tapi bisa memutar videonya.
+     */
     private var hurried = true
 
     init {
@@ -168,9 +171,10 @@ internal class LiveScreen(
             onFirstFrame = { ifCurrent { onPlaying() } },
             onFailed = {
                 ifCurrent {
-                    // Yang sempat menampilkan gambar berarti sanggup dikebut; gagalnya karena hal lain.
-                    if (state != State.PLAYING) hurried = false
+                    // Yang sempat menampilkan gambar mungkin gagal karena hal lain, kecuali kalau terulang.
+                    val sawPicture = state == State.PLAYING
                     onEnded(null)
+                    if (!sawPicture || failures > 1) hurried = false
                 }
             },
         )

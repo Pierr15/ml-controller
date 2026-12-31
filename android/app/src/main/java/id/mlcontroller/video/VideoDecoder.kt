@@ -115,13 +115,14 @@ class VideoDecoder(
                 setInteger(MediaFormat.KEY_OPERATING_RATE, OPERATING_RATE)
             }
         }
-        codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).also {
-            it.setCallback(callback, handler)
-            it.configure(format, surface, null, 0)
-            it.setOnFrameRenderedListener({ _, _, _ -> onRendered() }, handler)
-            it.start()
-            Log.i(TAG, "decoder ${it.name}, low latency ${supportsLowLatency(it)}, dikebut $hurried")
-        }
+        // Dicatat sebelum diatur, supaya yang ditolak chip tetap dilepas dan tidak menghalangi percobaan berikutnya.
+        val next = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        codec = next
+        next.setCallback(callback, handler)
+        next.configure(format, surface, null, 0)
+        next.setOnFrameRenderedListener({ _, _, _ -> onRendered() }, handler)
+        next.start()
+        Log.i(TAG, "decoder ${next.name}, low latency ${supportsLowLatency(next)}, dikebut $hurried")
     }
 
     @SuppressLint("InlinedApi") // Android 9 dan 10 menjawab tidak
