@@ -33,7 +33,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Layar pertama: ketik alamat dan kode sesi di keypad, atau pindai QR di layar PC. */
+/** Layar pertama: tekan Kabel USB, ketik alamat dan kode sesi di keypad, atau pindai QR di layar PC. */
 class ConnectActivity : ComponentActivity(), PcLink.Listener {
     private val link get() = (application as MlcApp).link
     private val saved by lazy { SavedAddress(this) }
@@ -49,7 +49,7 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
     /** Percobaan otomatis saat aplikasi dibuka: kalau gagal, cukup diam. */
     private var quiet = false
 
-    /** Saat sambungan dimulai sendiri oleh angka keempat; lihat [justStarted]. */
+    /** Saat sambungan dimulai sendiri oleh angka keempat atau tombol Kabel USB; lihat [justStarted]. */
     private var autoStartedAt = 0L
 
     /** Akhir blokir dari server, dalam SystemClock.elapsedRealtime(). Nol kalau tidak diblokir. */
@@ -172,12 +172,7 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
         codeField.setOnEditorActionListener { _, action, _ ->
             (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_NULL).also { if (it) connectManually() }
         }
-        ui.fields.usb.setOnClickListener {
-            startTyping()
-            endBlock()
-            addressField.setText(ServerAddress.show(CABLE_HOST, address?.port ?: ServerAddress.DEFAULT_PORT))
-            codeField.requestFocus()
-        }
+        ui.fields.usb.setOnClickListener { if (!justStarted()) connectByCable() }
     }
 
     private fun bindKeypad() = with(ui.keypad) {
@@ -208,9 +203,9 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
     private fun activeField(): EditText = if (addressField.isFocused) addressField else codeField
 
     /**
-     * Tombol Sambungkan berubah menjadi Batal begitu angka keempat diketik. Ketukan yang menyusul di detik itu
-     * dimaksudkan untuk menyambung, bukan untuk membatalkan atau mengetik kode baru. Begitu juga kalau PC-nya
-     * sudah menjawab dan layar bermain sedang dibuka.
+     * Tombol Sambungkan berubah menjadi Batal begitu angka keempat diketik atau Kabel USB ditekan. Ketukan yang
+     * menyusul di detik itu dimaksudkan untuk menyambung, bukan untuk membatalkan atau mengetik kode baru. Begitu
+     * juga kalau PC-nya sudah menjawab dan layar bermain sedang dibuka.
      */
     private fun justStarted() = openingController ||
         link.state is LinkState.Connecting && SystemClock.elapsedRealtime() - autoStartedAt < LATE_TAP_MS
@@ -302,6 +297,31 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
         }
     }
 
+    /** Kodenya diminta [PcLink] ke PC, lalu diisikan oleh [showTarget]. */
+    private fun connectByCable() {
+        startTyping()
+        endBlock()
+        // Alamat kabel yang berasal dari QR tetap membawa alamat WiFi cadangannya.
+        val hosts = address?.hosts?.takeIf { it.first() == ServerAddress.CABLE_HOST } ?: listOf(ServerAddress.CABLE_HOST)
+        val cable = ServerAddress(hosts, address?.port ?: ServerAddress.DEFAULT_PORT, code = "")
+        fillFields(cable)
+        codeField.requestFocus()
+        autoStartedAt = SystemClock.elapsedRealtime()
+        link.connectByCable(cable)
+    }
+
+    /**
+     * Isi dan simpan alamat yang kodenya baru diberikan PC. Kodenya bisa sama dengan yang terakhir dipakai, padahal
+     * isiannya sudah dikosongkan [connectByCable]. Alamat yang diketik atau dipindai sudah terisi.
+     */
+    private fun showTarget() {
+        val current = link.target ?: return
+        if (current == address && codeField.length() > 0) return
+        address = current
+        saved.save(current)
+        fillFields(current)
+    }
+
     private fun connectTo(address: ServerAddress) {
         quiet = false
         this.address = address
@@ -317,13 +337,15 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
 
     override fun onLinkState(state: LinkState) {
         val connecting = state is LinkState.Connecting && state.problem == null
+        if (connecting || state is LinkState.Connected) showTarget()
         ui.keypad.keyConnect.isActivated = connecting
         ui.keypad.keyConnect.contentDescription = getString(if (connecting) R.string.cancel else R.string.connect)
         when (state) {
             LinkState.Off -> Unit
             is LinkState.Connecting ->
                 if (state.problem == null) {
-                    showMessage(getString(R.string.connecting_to, address?.hosts?.firstOrNull().orEmpty()))
+                    val host = link.target?.hosts?.first()
+                    showMessage(if (host == null) getString(R.string.asking_code) else getString(R.string.connecting_to, host))
                 } else {
                     // Di layar ini pemakai perlu tahu penyebabnya, bukan menunggu percobaan tanpa akhir.
                     link.pause()
@@ -342,7 +364,8 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
     }
 
     private fun unreachable(): String {
-        val onlyCable = address?.hosts?.all { it == CABLE_HOST } == true
+        // Tanpa target berarti yang tidak dijawab adalah permintaan kode, yang selalu lewat kabel.
+        val onlyCable = link.target?.hosts.orEmpty().all { it == ServerAddress.CABLE_HOST }
         return getString(if (onlyCable) R.string.error_unreachable_cable else R.string.error_unreachable)
     }
 
@@ -358,6 +381,7 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
             Refusal.TOO_MANY_TRIES -> startBlock(refused.until)
             Refusal.WRONG_VERSION -> showProblem(getString(R.string.refused_version))
             Refusal.REPLACED -> showProblem(getString(R.string.refused_replaced))
+            Refusal.CODE_NOT_GIVEN -> showMessage(getString(R.string.type_code))
         }
     }
 
@@ -497,7 +521,6 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
         const val STATE_WRONG_CODE = "kode_salah"
         const val STATE_WRONG_ADDRESS = "alamat_salah"
         const val STATE_PROBLEM = "pesan_galat"
-        const val CABLE_HOST = "127.0.0.1"
         const val LATE_TAP_MS = 600L
         const val SIDE_DP = 36
     }

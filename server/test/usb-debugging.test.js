@@ -63,10 +63,13 @@ test('MuMu, emulator lain, adb lewat WiFi, dan HP yang belum diizinkan tidak dip
 test('alamatnya hilang saat kabel dicabut dan kembali saat dicolok lagi', async () => {
   const adb = new CableAdb();
   const cable = bridge(adb);
+  assert.equal(cable.ready, false);
   adb.devices = phone();
   assert.equal((await cable.addresses()).length, 1);
+  assert.equal(cable.ready, true);
   adb.devices = '';
   assert.deepEqual(await cable.addresses(), []);
+  assert.equal(cable.ready, false);
   adb.devices = phone();
   assert.equal((await cable.addresses()).length, 1);
 });
@@ -124,4 +127,7 @@ test('USB debugging tampil setelah tethering dan sebelum WiFi, di terminal dan d
   const text = renderPairing({ url, addresses, port: 8765, code: '7305' });
   assert.match(text, /127\.0\.0\.1:8765\s+USB debugging\n/);
   assert.match(text, /Kode\s+7305\n/);
+  assert.match(text, /tekan Kabel USB di HP/);
+  const wifi = renderPairing({ url, addresses: addresses.slice(2), port: 8765, code: '7305' });
+  assert.doesNotMatch(wifi, /Kabel USB/);
 });

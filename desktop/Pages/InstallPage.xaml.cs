@@ -165,7 +165,7 @@ public partial class InstallPage : UserControl, IPage
             else
             {
                 if (_installed) Steps.Children.Add(new StepRow(4, StepState.Done, $"Versi {_details.App} terpasang"));
-                Finish(null, "App", _installed ? "Buka ML Controller di HP, tekan Kabel USB, lalu ketik kodenya"
+                Finish(null, "App", _installed ? "Buka ML Controller di HP, lalu tekan Kabel USB"
                     : _details.App > Places.Version ? $"HP memakai versi {_details.App}, lebih baru dari PC ini"
                     : $"HP sudah memakai versi {_details.App}", "Lihat kode", () => _shell.Open(PageName.Connect));
             }

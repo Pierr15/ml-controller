@@ -81,6 +81,6 @@ export class CodeGuard {
   }
 }
 
-function isLoopback(ip) {
+export function isLoopback(ip) {
   return ip === '::1' || /^(::ffff:)?127\./.test(ip);
 }

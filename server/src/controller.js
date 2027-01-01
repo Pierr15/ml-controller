@@ -27,10 +27,12 @@ export async function openController({ adb, code, settings }) {
   checkScrcpyFile();
   const emulator = new Emulator({ adb, serverFile: SCRCPY_FILE });
   const standby = new VideoStandby(() => launchVideo({ adb, size: settings.videoSize, fps: settings.videoFps }));
-  const phones = new PhoneServer({ code, emulator, createVideo: () => new VideoStream(() => standby.take()) });
+  const cable = new UsbDebugging({ adb, port: settings.port });
+  const phones = new PhoneServer({
+    code, emulator, createVideo: () => new VideoStream(() => standby.take()), cableReady: () => cable.ready,
+  });
   await phones.listen(settings.port);
 
-  const cable = new UsbDebugging({ adb, port: settings.port });
   let stopping = false;
   return {
     emulator,

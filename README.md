@@ -45,9 +45,11 @@ Kalau versi di HP sudah ketinggalan, tombol yang sama memperbaruinya. Susunan to
 **Kabel USB (paling mudah).** Memakai *USB debugging* yang sudah dinyalakan saat memasang, jadi tidak perlu tethering, WiFi, atau izin Windows Firewall.
 
 1. Colok kabelnya. Kalau HP bertanya *Allow USB debugging?*, izinkan.
-2. Di aplikasi HP, tekan **Kabel USB** untuk mengisi alamat **`127.0.0.1`**, lalu ketik kode sesinya.
+2. Di aplikasi HP, tekan **Kabel USB**. Alamat dan kodenya terisi sendiri, lalu HP tersambung.
 
-Alamat itu hanya berlaku untuk HP yang tercolok, dan selalu sama. Kalau port-nya diganti, ketik sendiri `127.0.0.1:` dan port barunya sekali, setelah itu tombol **Kabel USB** mengingatnya. Kabel yang dicabut memutus sambungan; setelah dicolok lagi, HP menyambung sendiri dalam beberapa detik. Kalau PC dan HP juga berada di WiFi yang sama, HP pindah ke WiFi selama kabelnya lepas; untuk kembali ke kabel, putuskan lalu sambungkan lagi.
+Kalau kabelnya baru dicolok, HP mencoba sampai sekitar 8 detik. Kalau aplikasi di HP atau di PC masih versi 1.6.0 atau lebih lama, hanya alamatnya yang terisi dan kodenya diketik sendiri.
+
+Alamat yang diisinya, `127.0.0.1`, hanya berlaku untuk HP yang tercolok, dan selalu sama. Kalau port-nya diganti, ketik sendiri `127.0.0.1:` dan port barunya sekali, setelah itu tombol **Kabel USB** mengingatnya. Kabel yang dicabut memutus sambungan; setelah dicolok lagi, HP menyambung sendiri dalam beberapa detik. Kalau alamatnya dulu dipindai dari QR dan PC dan HP berada di WiFi yang sama, HP pindah ke WiFi selama kabelnya lepas; untuk kembali ke kabel, putuskan, lalu tekan **Kabel USB** lagi.
 
 **USB tethering.** Pilihan lain lewat kabel, kalau *USB debugging* tidak ingin dibiarkan menyala. Colok kabelnya dulu, baru nyalakan *USB tethering*: menunya biasanya abu-abu selama kabel belum tercolok. Letaknya di pengaturan hotspot, atau cari *USB tethering* di kotak pencarian Settings. Alamatnya muncul di jendela PC.
 
@@ -55,7 +57,7 @@ Matikan data seluler di HP selama tethering. Kalau tidak, Windows bisa memakai k
 
 **WiFi 5 GHz.** HP dan PC di jaringan yang sama. WiFi 2,4 GHz juga bisa, tetapi delay-nya sering melonjak.
 
-Buka aplikasi ML Controller, lalu ketik alamat dan kode yang tampil di PC:
+Untuk USB tethering dan WiFi, buka aplikasi ML Controller, lalu ketik alamat dan kode yang tampil di PC:
 
 - Alamat terakhir sudah terisi, jadi biasanya cukup 4 angka kodenya. Angka keempat langsung menyambung.
 - Ketuk isian alamat untuk menggantinya. Titiknya muncul sendiri, dan menahan tombol hapus mengosongkan isian.
@@ -159,9 +161,9 @@ Buka **Periksa masalah** di jendela PC. Halaman itu memeriksa MuMu, HP, dan Wind
 | MuMu menolak sambungan | pastikan Pengaturan > Lainnya > *Debug ADB* memakai *Aktifkan koneksi lokal* |
 | Pemasangan ditolak HP | lihat layar HP dan tekan *Install* kalau ditanya; di Xiaomi, Redmi, dan POCO nyalakan *Install via USB* di Developer options |
 | HP: "PC tidak menjawab" | ML Controller di PC belum dibuka, HP dan PC beda jaringan, VPN di HP menyala, atau Firewall |
-| HP: "Kode sesi tidak cocok" | ML Controller di PC sudah dibuka ulang; ketik kode yang baru |
+| HP: "Kode sesi tidak cocok" | ML Controller di PC sudah dibuka ulang; ketik kode yang baru, atau tekan **Kabel USB** kalau HP-nya tercolok |
 | HP: "Versi di HP dan PC berbeda", atau aplikasinya meminta kode 6 huruf | perbarui lewat **Pasang ke HP** di PC |
-| HP: "Terlalu banyak kode salah" | tunggu sampai hitungan mundurnya habis, atau buka ulang ML Controller di PC untuk menghapus blokirnya |
+| HP: "Terlalu banyak kode salah" | tunggu sampai hitungan mundurnya habis, atau buka ulang ML Controller di PC untuk menghapus blokirnya. Lewat kabel, tekan **Kabel USB** saja |
 | Tersambung, tapi tombol tidak berpengaruh di ML | ML harus ada di depan. Kalau *Tetap hidup di latar belakang* menyala, ML berjalan di layar lain; matikan lalu mulai ulang MuMu |
 | Sentuhan meleset | HUD ML berubah; jalankan **Deteksi** (bagian 6), atau tandai ulang titik tujuannya |
 | Deteksi tidak menemukan ikon | gambarnya bukan layar atur HUD di ML, atau gambar ikonnya berubah setelah ML diperbarui; tandai lewat **Titik tujuan** |
@@ -181,6 +183,7 @@ Buka **Periksa masalah** di jendela PC. Halaman itu memeriksa MuMu, HP, dan Wind
 - Satu HP dalam satu waktu. HP kedua dengan kode yang benar mengambil alih.
 - Lima kali salah kode dari satu perangkat memblokirnya 30 detik. Kalau terulang, blokirnya memanjang sampai 10 menit, jadi satu perangkat butuh sekitar 14 hari untuk mencoba semua kode 4 angka. Hitungannya hilang setelah kode benar, atau satu jam tanpa salah. Penjagaan ini per alamat IP; di jaringan yang tidak dipercaya, pakai kabel.
 - Lewat USB debugging blokirnya selalu 30 detik, dan semua HP lewat jalur itu dihitung sebagai satu. Halaman web di PC tidak bisa ikut mencoba, karena sambungan dari peramban ditolak.
+- Selama ada HP yang tercolok dengan USB debugging, kode sesinya bisa diminta lewat kabel. Perangkat lain di jaringan dan halaman web tidak bisa memintanya, tetapi aplikasi lain di HP itu, program lain di PC, dan aplikasi di dalam MuMu bisa.
 - Maksimal 10 jari (batas scrcpy-server).
 - Koneksi HP ↔ PC tidak dienkripsi. Pakai di jaringan sendiri.
 - **Risiko akun.** Ketentuan Layanan Mobile Legends melarang "automated scripts, software, code or systems" yang berinteraksi dengan game. Aplikasi ini tidak mengotomatiskan apa pun dan tidak mengubah berkas game, tetapi tidak ditemukan pernyataan Moonton yang mengizinkan controller seperti ini. Risikonya ditanggung sendiri.

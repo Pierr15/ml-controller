@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter, once } from 'node:events';
+import http from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { afterEach, beforeEach, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
@@ -155,10 +157,86 @@ test('halaman web di peramban ditolak 403, juga dengan kode yang benar, dan tida
   assert.equal(await new Phone(port).status, 101);
 });
 
+/** Permintaan tombol Kabel USB; [headers] yang undefined tidak dikirim. */
+async function askCode({ host = '127.0.0.1', path = '/kode', method = 'GET', headers = {} } = {}) {
+  const all = { Host: `127.0.0.1:${port}`, 'X-ML-Controller': 'kabel', ...headers };
+  const sent = Object.fromEntries(Object.entries(all).filter(([, value]) => value !== undefined));
+  const request = http.request({ host, port, path, method, headers: sent, agent: false }).end();
+  const [response] = await once(request, 'response');
+  let body = '';
+  for await (const chunk of response) body += chunk;
+  return { status: response.statusCode, headers: response.headers, body };
+}
+
 test('permintaan HTTP biasa tidak membocorkan kode', async () => {
+  await server.close();
+  await startServer({ cableReady: () => true });
   const response = await fetch(`http://127.0.0.1:${port}/`);
   assert.equal(response.status, 404);
   assert.doesNotMatch(await response.text(), new RegExp(CODE));
+});
+
+test('HP yang tercolok mendapat kodenya, dan kode itu langsung bisa dipakai', async () => {
+  await server.close();
+  await startServer({ cableReady: () => true });
+  const { status, headers, body } = await askCode();
+  assert.equal(status, 200);
+  assert.equal(headers['cache-control'], 'no-store');
+  assert.deepEqual(JSON.parse(body), { kode: CODE });
+  assert.equal(await new Phone(port, { kode: JSON.parse(body).kode }).status, 101);
+});
+
+test('selama belum ada HP yang tercolok, kodenya ditahan dan HP disuruh mencoba lagi', async () => {
+  await server.close();
+  let plugged = false;
+  await startServer({ cableReady: () => plugged });
+  assert.deepEqual(await askCode().then(({ status, body }) => [status, body]), [503, '']);
+  plugged = true;
+  assert.equal((await askCode()).status, 200);
+});
+
+test('halaman web dan permintaan yang tidak lengkap tidak mendapat kode', async () => {
+  await server.close();
+  await startServer({ cableReady: () => true });
+  const refused = {
+    'tanpa header khusus': { headers: { 'X-ML-Controller': undefined } },
+    'dari halaman web': { headers: { Origin: 'https://contoh.id' } },
+    'dari halaman tanpa asal': { headers: { Origin: 'null' } },
+    'situs yang diarahkan ke 127.0.0.1': { headers: { Host: `contoh.id:${port}` } },
+    'situs yang namanya mirip': { headers: { Host: `127.0.0.1.contoh.id:${port}` } },
+    'pertanyaan izin dari peramban': { method: 'OPTIONS' },
+    'cara lain': { method: 'POST' },
+    'alamat lain': { path: '/kode/' },
+  };
+  for (const [name, request] of Object.entries(refused)) {
+    const { status, headers, body } = await askCode(request);
+    assert.equal(status, 404, name);
+    assert.doesNotMatch(body, new RegExp(CODE), name);
+    assert.equal(headers['access-control-allow-origin'], undefined, name);
+  }
+});
+
+test('perangkat di jaringan tidak mendapat kode, walaupun ada HP yang tercolok', async (t) => {
+  const lan = Object.values(networkInterfaces()).flat().find((entry) => entry.family === 'IPv4' && !entry.internal);
+  if (!lan) {
+    t.skip('PC ini tidak punya alamat jaringan');
+    return;
+  }
+  await server.close();
+  server = new PhoneServer({ code: CODE, emulator, cableReady: () => true });
+  port = await server.listen(0, lan.address);
+  const { status, body } = await askCode({ host: lan.address });
+  assert.equal(status, 404);
+  assert.doesNotMatch(body, new RegExp(CODE));
+});
+
+test('kode yang diminta lewat kabel membuka blokir karena salah ketik', async () => {
+  await server.close();
+  await startServer({ cableReady: () => true });
+  for (let i = 0; i < 5; i++) assert.equal(await new Phone(port, { kode: WRONG }).status, 401);
+  assert.equal(await new Phone(port).status, 429);
+  assert.equal((await askCode()).status, 200);
+  assert.equal(await new Phone(port).status, 101);
 });
 
 test('sentuhan dari dua jari diteruskan sesuai urutan', async () => {

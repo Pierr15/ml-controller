@@ -84,10 +84,10 @@ public partial class ConnectPage : UserControl, IPage
             _ => "jaringan",
         },
         PhoneState.Dropped => "Terputus, menunggu HP menyambung lagi",
-        PhoneState.WrongCode => "Kodenya belum cocok, ketik kode ini",
+        PhoneState.WrongCode => _session.CableReady ? "Kodenya belum cocok, tekan Kabel USB di HP" : "Kodenya belum cocok, ketik kode ini",
         PhoneState.Blocked => $"Kode salah 5 kali, tunggu {WaitText(_session.BlockedSeconds)}",
         PhoneState.WrongVersion => "Aplikasi di HP beda versi",
-        _ => "Menunggu kode diketik",
+        _ => _session.CableReady ? "Menunggu HP menyambung" : "Menunggu kode diketik",
     };
 
     NodeLook PhoneLook(bool running) => _session.Phone switch
@@ -150,7 +150,7 @@ public partial class ConnectPage : UserControl, IPage
         }
 
         Hint.Text = !Running ? "Menunggu ML Controller di PC ini jalan"
-            : _session.CableReady ? "Pertama kali? Tekan Kabel USB atau isi Alamat PC dulu."
+            : _session.CableReady ? "Lewat kabel, tekan Kabel USB. Ketik hanya kalau diminta HP."
             : tethering != null || network != null ? "Pertama kali? Isi Alamat PC dulu."
             : _session.AddressesKnown ? "Colok HP dengan kabel, atau sambungkan PC ke WiFi dulu."
             : "Mencari alamat PC ini";
@@ -178,7 +178,7 @@ public partial class ConnectPage : UserControl, IPage
             Icon = "Done",
             Tone = Tone.Good,
             Title = "PC dan MuMu sudah siap",
-            Note = "Ketik kodenya di HP, lalu mainkan Mobile Legends",
+            Note = (_session.CableReady ? "Tekan Kabel USB di HP" : "Ketik kodenya di HP") + ", lalu mainkan Mobile Legends",
         }
         : new BannerContent
         {
@@ -214,7 +214,8 @@ public partial class ConnectPage : UserControl, IPage
         Icon = "Alert",
         Tone = Tone.Bad,
         Title = "Kodenya belum cocok",
-        Note = "Tunggu sebentar, lalu ketik kode yang tampil di sini",
+        Note = _session.CableReady ? "Tekan Kabel USB di HP, atau tunggu lalu ketik kode yang tampil di sini"
+            : "Tunggu sebentar, lalu ketik kode yang tampil di sini",
     };
 
     BannerContent MumuBanner() => _session.Mumu switch

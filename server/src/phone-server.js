@@ -5,7 +5,7 @@ import { WebSocketServer } from 'ws';
 import {
   MAX_FRAME_SIZE, PROTOCOL_VERSION, decodeFrame, encodePong, encodeScreenshot, encodeVideo,
 } from './phone-protocol.js';
-import { CodeGuard, isSameCode } from './session.js';
+import { CodeGuard, isLoopback, isSameCode } from './session.js';
 import { TouchState } from './touch-state.js';
 import { LateWatch, VideoGate } from './video.js';
 
@@ -16,6 +16,7 @@ const CLOSE_GOING_AWAY = 1001;
 const MAX_NAME_LENGTH = 40;
 
 const VIDEO_PATH = '/video';
+const CODE_PATH = '/kode';
 
 const REJECT = {
   400: 'Bad Request',
@@ -33,6 +34,9 @@ const REJECT = {
  * Video berjalan di WebSocket kedua milik HP yang sama, supaya gambar yang mengantre tidak menahan
  * jawaban ping. Tanpa [createVideo], HP diberi tahu bahwa server ini tidak punya video.
  *
+ * [cableReady] menjawab apakah ada HP yang tercolok lewat adb. Hanya selama itu kode sesinya boleh diminta; lihat
+ * #onRequest.
+ *
  * Event: "connected"(ip, { name, version, via }), "disconnected"(ip, sengaja), "rejected"(ip, status, detik sampai boleh mencoba lagi),
  * "silent"(jumlah jari), "video"(menyala, alasan berhenti).
  */
@@ -43,21 +47,19 @@ export class PhoneServer extends EventEmitter {
   #watch = null;
 
   constructor({
-    code, emulator, createVideo = null, silentMs = 1500, deadMs = 6000, guard = new CodeGuard(),
+    code, emulator, createVideo = null, cableReady = () => false, silentMs = 1500, deadMs = 6000, guard = new CodeGuard(),
   }) {
     super();
     this.code = code;
     this.emulator = emulator;
     this.createVideo = createVideo;
+    this.cableReady = cableReady;
     this.silentMs = silentMs;
     this.deadMs = deadMs;
     this.guard = guard;
 
     this.#sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_SIZE });
-    this.#http = http.createServer((_req, res) => {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Server ML Controller. Sambungkan lewat aplikasi di HP.\n');
-    });
+    this.#http = http.createServer((req, res) => this.#onRequest(req, res));
     this.#http.on('upgrade', (req, socket, head) => this.#onUpgrade(req, socket, head));
 
     emulator.on('status', () => this.#onEmulatorStatus());
@@ -93,9 +95,31 @@ export class PhoneServer extends EventEmitter {
     });
   }
 
+  /**
+   * Tombol Kabel USB di HP meminta kode sesi ke sini. Lewat "adb reverse" permintaannya datang dari loopback, yang
+   * tidak bisa dipakai perangkat lain di jaringan.
+   */
+  #onRequest(req, res) {
+    if (!isCodeRequest(req)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Server ML Controller. Sambungkan lewat aplikasi di HP.\n');
+      return;
+    }
+    if (!this.cableReady()) {
+      // Dibedakan dari 404, jawaban server sebelum 1.7.0: HP mencoba lagi, bukan meminta kodenya diketik.
+      res.writeHead(503);
+      res.end();
+      return;
+    }
+    // Kode yang baru diberikan tidak perlu ditebak, jadi salah ketik sebelumnya tidak boleh menahannya.
+    this.guard.clear(remoteIp(req));
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ kode: this.code }));
+  }
+
   #onUpgrade(req, socket, head) {
     socket.on('error', () => {}); // HP bisa putus di tengah jabat tangan
-    const ip = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    const ip = remoteIp(req);
 
     let params;
     let isVideo;
@@ -305,6 +329,22 @@ export class PhoneServer extends EventEmitter {
     phone.stopVideo?.();
     if (current) this.emit('disconnected', phone.ip, clean);
   }
+}
+
+function remoteIp(req) {
+  return (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+}
+
+/**
+ * Halaman web yang terbuka di PC juga datang dari loopback. Header khusus dan Origin menahan halaman dari situs lain,
+ * dan Host menahan situs yang namanya diarahkan ke 127.0.0.1.
+ */
+function isCodeRequest(req) {
+  return req.method === 'GET' && req.url === CODE_PATH
+    && isLoopback(remoteIp(req))
+    && /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(req.headers.host ?? '')
+    && req.headers['x-ml-controller'] !== undefined
+    && req.headers.origin === undefined;
 }
 
 /**

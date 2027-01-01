@@ -12,6 +12,9 @@ data class ServerAddress(val hosts: List<String>, val port: Int, val code: Strin
         const val DEFAULT_PORT = 8765
         const val CODE_LENGTH = 4
 
+        /** HP ini sendiri. Lewat kabel, PC menaruh port-nya di sini dengan "adb reverse". */
+        const val CABLE_HOST = "127.0.0.1"
+
         private val HOST = Regex("[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?")
         private val CODE = Regex("[0-9]{$CODE_LENGTH}")
         private val NUMBERS = Regex("[0-9.]+")

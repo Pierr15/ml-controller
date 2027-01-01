@@ -17,6 +17,11 @@ export class UsbDebugging {
     this.port = port;
   }
 
+  /** Ada HP yang bisa dijangkau lewat kabel, menurut pemeriksaan terakhir. */
+  get ready() {
+    return this.#bridged.size > 0;
+  }
+
   /**
    * Pasang jembatan ke semua HP yang tercolok, lalu kembalikan alamatnya dalam bentuk yang sama dengan
    * listAddresses(). adb yang macet tidak boleh menahan QR, jadi ditunggu paling lama [limitMs].
@@ -30,7 +35,7 @@ export class UsbDebugging {
     const limit = new AbortController();
     await Promise.race([this.#refreshing, sleep(limitMs, null, { signal: limit.signal }).catch(() => {})]);
     limit.abort();
-    return this.#bridged.size > 0 ? [{ address: DEBUG_ADDRESS, name: 'adb', kind: 'debug' }] : [];
+    return this.ready ? [{ address: DEBUG_ADDRESS, name: 'adb', kind: 'debug' }] : [];
   }
 
   async #refresh() {

@@ -17,6 +17,7 @@ import org.json.JSONObject
 import java.net.InetAddress
 import java.net.Socket
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
 
@@ -47,10 +48,15 @@ class PcLink(private val phone: PhoneIdentity) {
             value?.onLinkState(state)
         }
 
-    private var target: ServerAddress? = null
+    /** Alamat yang sedang atau terakhir dipakai. Null selama [connectByCable] masih meminta kodenya. */
+    var target: ServerAddress? = null
+        private set
 
-    /** Naik setiap [connect] dan [pause]; kabar dari koneksi sebelumnya tidak boleh mengubah [state]. */
+    /** Naik setiap [connect], [connectByCable], dan [pause]; kabar dari koneksi sebelumnya tidak boleh mengubah [state]. */
     private var epoch = 0
+
+    /** Permintaan kode yang sedang berjalan, supaya bisa dihentikan. */
+    private var asking: Future<*>? = null
 
     private val main = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("link").apply { start() }.let { Handler(it.looper) }
@@ -71,11 +77,41 @@ class PcLink(private val phone: PhoneIdentity) {
 
     fun connect(address: ServerAddress) {
         target = address
-        val current = ++epoch
+        val current = nextEpoch()
         show(LinkState.Connecting(attempt = 1, problem = null))
         worker.post {
             session = current
             begin(address)
+        }
+    }
+
+    /**
+     * Minta kode sesi ke PC lewat kabel, lalu sambungkan [address] dengan kode itu. Sampai kodenya datang, [state]
+     * sudah [LinkState.Connecting] dan [target] masih null.
+     */
+    fun connectByCable(address: ServerAddress) {
+        target = null
+        val current = nextEpoch()
+        show(LinkState.Connecting(attempt = 1, problem = null))
+        worker.post {
+            session = current
+            round++
+            closeSocket(polite = true)
+        }
+        asking = probes.submit {
+            val answer = try {
+                CableCode(address.port).ask()
+            } catch (_: InterruptedException) {
+                return@submit
+            }
+            main.post {
+                if (current != epoch) return@post
+                when (answer) {
+                    is CableAnswer.Code -> connect(address.copy(code = answer.code))
+                    CableAnswer.Unknown -> show(LinkState.Refused(Refusal.CODE_NOT_GIVEN))
+                    CableAnswer.Silent -> show(LinkState.Connecting(attempt = 2, problem = Problem.UNREACHABLE))
+                }
+            }
         }
     }
 
@@ -93,13 +129,19 @@ class PcLink(private val phone: PhoneIdentity) {
     fun pause() {
         if (state == LinkState.Off) return
         releaseTouches()
-        val current = ++epoch
+        val current = nextEpoch()
         show(LinkState.Off)
         worker.post {
             session = current
             round++
             closeSocket(polite = true)
         }
+    }
+
+    private fun nextEpoch(): Int {
+        asking?.cancel(true)
+        asking = null
+        return ++epoch
     }
 
     private fun show(next: LinkState) {

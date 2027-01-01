@@ -19,6 +19,8 @@
     <string name="field_code">Kode sesi</string>
     <string name="connect">Sambungkan</string>
     <string name="connecting_to">Menyambungkan ke %1$s</string>
+    <string name="asking_code">Meminta kode ke PC lewat kabel</string>
+    <string name="type_code">Ketik kode yang tampil di PC. Perbarui ML Controller di PC supaya kodenya terisi sendiri.</string>
     <string name="edit_offline">Atur tombol tanpa menyambung</string>
     <string name="error_address">Alamat PC belum lengkap. Ketik seperti yang tampil di PC.</string>
     <string name="error_code">Kode sesi terdiri dari 4 angka</string>
@@ -26,7 +28,7 @@
     <string name="error_unreachable_cable">PC tidak menjawab lewat kabel. Cek kabelnya, lalu buka Periksa masalah di PC.</string>
     <string name="wait_seconds">%1$d detik</string>
     <string name="wait_minutes">%1$d menit %2$d detik</string>
-    <string name="refused_code">Kode sesi tidak cocok. Ketik kode yang tampil di PC sekarang.</string>
+    <string name="refused_code">Kode sesi tidak cocok. Ketik kode yang tampil di PC, atau tekan Kabel USB kalau HP tercolok.</string>
     <string name="refused_version">Versi di HP dan PC berbeda. Buka Pasang ke HP di PC untuk memperbaruinya.</string>
     <string name="refused_tries">Terlalu banyak kode salah. Coba lagi dalam %1$s.</string>
     <string name="refused_replaced">Kontrol diambil alih HP lain. Sambungkan lagi untuk memakainya dari HP ini.</string>

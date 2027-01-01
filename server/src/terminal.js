@@ -35,6 +35,7 @@ export function renderPairing({ url, addresses, port, code }) {
     ...rows,
     `  ${'Kode'.padEnd(8)}${code}`,
     '',
+    ...(addresses.some(({ kind }) => kind === 'debug') ? ['  Lewat kabel, cukup tekan Kabel USB di HP.'] : []),
     '  Ketik alamat dan kode di aplikasi ML Controller, atau pindai QR.',
     '  Ctrl+C untuk berhenti.',
     '',

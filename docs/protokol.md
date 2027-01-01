@@ -25,6 +25,30 @@ Koneksi yang ditolak dijawab sebelum WebSocket terbentuk:
 
 Karena kodenya hanya 4 angka, blokirnya memanjang setiap terulang: 30 detik, 1, 2, 4, 8, lalu 10 menit. Hitungannya hilang setelah kode benar atau satu jam tanpa salah. Untuk alamat loopback (USB debugging) blokirnya selalu 30 detik.
 
+## Meminta kode lewat kabel
+
+Sejak 1.7.0, tombol Kabel USB di HP meminta kode sesinya ke server, lalu menyambung seperti biasa dengan kode itu:
+
+```
+GET /kode HTTP/1.1
+Host: 127.0.0.1:8765
+X-ML-Controller: kabel
+```
+
+| HTTP | Arti |
+|---|---|
+| 200 | `{"kode":"0427"}`; blokir salah kode untuk loopback ikut dihapus |
+| 503 | belum ada HP yang tercolok lewat adb; HP mencoba lagi sampai 8 detik |
+| 404 | permintaannya tidak memenuhi syarat di bawah, atau servernya lebih lama dari 1.7.0; kodenya harus diketik |
+
+Kode hanya diberikan kalau semua ini terpenuhi:
+
+- permintaannya datang dari loopback. Lewat `adb reverse`, permintaan HP tiba di PC dari alamat itu, sedangkan perangkat lain di jaringan tidak bisa memakainya;
+- jembatan adb ke HP terpasang, menurut pemeriksaan terakhir. Pemeriksaannya setiap 3 detik, dan berhenti selama ada HP yang tersambung;
+- ada header `X-ML-Controller`, tidak ada `Origin`, dan `Host`-nya `127.0.0.1` atau `localhost`. Ini menahan halaman web yang terbuka di PC, termasuk situs yang namanya diarahkan ke 127.0.0.1.
+
+Aplikasi lain di HP yang tercolok dan program lain di PC tetap bisa memintanya. Begitu juga aplikasi di dalam MuMu, karena sambungannya ke PC tiba dari loopback.
+
 ## Pesan biner
 
 Semua angka big-endian.

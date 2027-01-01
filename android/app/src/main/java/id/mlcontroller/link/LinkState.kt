@@ -19,7 +19,15 @@ sealed interface LinkState {
 
 enum class Problem { UNREACHABLE, LOST }
 
-enum class Refusal { WRONG_CODE, WRONG_VERSION, TOO_MANY_TRIES, REPLACED }
+enum class Refusal {
+    WRONG_CODE,
+    WRONG_VERSION,
+    TOO_MANY_TRIES,
+    REPLACED,
+
+    /** Aplikasi PC-nya belum bisa memberi kode lewat kabel, jadi kodenya harus diketik. */
+    CODE_NOT_GIVEN,
+}
 
 /** Keadaan MuMu menurut server. [message] terisi kalau belum siap. */
 data class EmulatorStatus(val ready: Boolean, val width: Int, val height: Int, val message: String)
