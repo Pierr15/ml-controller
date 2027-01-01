@@ -1,7 +1,9 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MlController.Core;
@@ -13,6 +15,11 @@ namespace MlController;
 sealed class Tray : IDisposable
 {
     static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(15);
+
+    /// <summary>Jarak menu dan pemberitahuan dari bilah tugas dan tepi layar.</summary>
+    const double Gap = 12;
+
+    const uint KeepSize = 0x1, KeepOrder = 0x4, KeepInactive = 0x10;
 
     readonly Session _session;
     readonly Forms.NotifyIcon _icon;
@@ -61,7 +68,7 @@ sealed class Tray : IDisposable
         list.Children.Add(MenuButton("Buka", () => OpenWanted?.Invoke()));
         list.Children.Add(MenuButton("Keluar", () => ExitWanted?.Invoke()));
 
-        var popup = Popup(list);
+        var popup = Popup(list, Forms.Cursor.Position);
         popup.Deactivated += (_, _) => ClosePopup(popup);
         popup.PreviewKeyDown += (_, e) =>
         {
@@ -84,7 +91,7 @@ sealed class Tray : IDisposable
         {
             Style = Style("Note"),
             Margin = new Thickness(0, 2, 0, 0),
-            Text = "Untuk membukanya lagi, klik ikonnya di dekat jam. Kalau tidak terlihat, klik tanda ^ dulu. "
+            Text = "Untuk membukanya lagi, klik ikonnya di dekat jam. Kalau tidak terlihat, klik dulu panah kecil di sebelahnya. "
                 + "Untuk mematikannya, klik kanan ikon itu, lalu pilih Keluar.",
         });
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16) };
@@ -98,7 +105,7 @@ sealed class Tray : IDisposable
         });
         row.Children.Add(text);
 
-        var popup = Popup(row);
+        var popup = Popup(row, null);
         popup.ShowActivated = false; // jangan merebut keyboard dari permainan
         popup.MouseLeftButtonUp += (_, _) => ClosePopup(popup);
         popup.Show();
@@ -130,8 +137,8 @@ sealed class Tray : IDisposable
         return button;
     }
 
-    /// <summary>Jendela kecil di pojok kanan bawah, tepat di atas bilah tugas.</summary>
-    Window Popup(UIElement content)
+    /// <summary>Jendela kecil yang menempel ke bilah tugas, di dekat [click] kalau ada.</summary>
+    Window Popup(UIElement content, System.Drawing.Point? click)
     {
         ClosePopup(_popup);
         var popup = new Window
@@ -158,14 +165,19 @@ sealed class Tray : IDisposable
                 Child = content,
             },
         };
-        popup.SizeChanged += (_, _) =>
-        {
-            var area = SystemParameters.WorkArea;
-            popup.Left = area.Right - popup.ActualWidth - 12;
-            popup.Top = area.Bottom - popup.ActualHeight - 12;
-        };
+        popup.SizeChanged += (_, _) => Place(popup, click);
         _popup = popup;
         return popup;
+    }
+
+    /// <summary>Dalam piksel, bukan satuan WPF, supaya tepat juga di layar kedua yang skalanya berbeda.</summary>
+    static void Place(Window popup, System.Drawing.Point? click)
+    {
+        var scale = VisualTreeHelper.GetDpi(popup);
+        var size = new System.Drawing.Size(
+            (int)Math.Ceiling(popup.ActualWidth * scale.DpiScaleX), (int)Math.Ceiling(popup.ActualHeight * scale.DpiScaleY));
+        var spot = Taskbar.PlaceNear(click, size, (int)Math.Round(Gap * scale.DpiScaleX));
+        SetWindowPos(new WindowInteropHelper(popup).Handle, IntPtr.Zero, spot.X, spot.Y, 0, 0, KeepSize | KeepOrder | KeepInactive);
     }
 
     /// <summary>Tutup menu atau pemberitahuan yang masih tampil, misalnya karena jendelanya sudah dibuka lagi.</summary>
@@ -188,4 +200,7 @@ sealed class Tray : IDisposable
         _icon.Visible = false;
         _icon.Dispose();
     }
+
+    [DllImport("user32.dll")]
+    static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
 }
