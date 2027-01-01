@@ -249,6 +249,14 @@
             android:src="@drawable/ic_refresh"
             android:tooltipText="@string/refresh" />
 
+        <ImageButton
+            android:id="@+id/type"
+            style="@style/IconButton"
+            android:layout_marginTop="4dp"
+            android:contentDescription="@string/type_description"
+            android:src="@drawable/ic_keyboard"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/screen_delay"
             style="@style/Text.Value"
@@ -258,6 +266,60 @@
             android:maxLines="1"
             tools:text="8 ms" />
     </LinearLayout>
+
+    <!-- Mengetik untuk ML. Ukurannya sama dengan bilah mode edit; diatur TypingBar. -->
+    <LinearLayout
+        android:id="@+id/typing_bar"
+        android:layout_width="440dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_toolbar"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="2dp"
+        android:paddingEnd="4dp"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/typing_close"
+            style="@style/IconButton"
+            android:contentDescription="@string/typing_close"
+            android:src="@drawable/ic_close"
+            android:tooltipText="@string/typing_close" />
+
+        <id.mlcontroller.ui.TypingField
+            android:id="@+id/typing_text"
+            style="@style/Field"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:hint="@string/typing_hint"
+            android:imeOptions="actionDone|flagNoExtractUi|flagNoFullscreen"
+            android:importantForAutofill="no"
+            android:inputType="text" />
+
+        <Button
+            android:id="@+id/typing_done"
+            style="@style/Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:paddingHorizontal="20dp"
+            android:text="@string/typing_done" />
+    </LinearLayout>
+
+    <id.mlcontroller.ui.KeyboardView
+        android:id="@+id/keyboard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/page"
+        android:contentDescription="@string/keyboard_own"
+        android:visibility="gone" />
 
     <!-- Mode edit -->
     <LinearLayout

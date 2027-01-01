@@ -272,8 +272,8 @@ internal class EditMode(
     private fun showMore(anchor: View) = showMenu(
         anchor, widthDp = 304,
         listOf(
-            MenuItem(R.string.cancel_area, R.drawable.ic_cancel_area, R.string.cancel_area_note, ::openCancelArea),
-            MenuItem(R.string.reset, R.drawable.ic_reset, R.string.reset_note, ::askReset),
+            MenuItem(R.string.cancel_area, R.drawable.ic_cancel_area, R.string.cancel_area_note, onPick = ::openCancelArea),
+            MenuItem(R.string.reset, R.drawable.ic_reset, R.string.reset_note, onPick = ::askReset),
         ),
     )
 

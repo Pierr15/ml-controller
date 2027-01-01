@@ -12,7 +12,32 @@ export const ACTION_CANCEL = 3; // hanya untuk membersihkan sisa sesi lama, liha
 export const MAX_POINTERS = 10; // PointersState.MAX_POINTERS
 export const TOUCH_MESSAGE_SIZE = 32;
 
+export const KEY_ENTER = 66; // KeyEvent.KEYCODE_ENTER
+export const KEY_DELETE = 67; // KeyEvent.KEYCODE_DEL
+
+const TYPE_INJECT_KEYCODE = 0;
+const TYPE_INJECT_TEXT = 1;
 const TYPE_INJECT_TOUCH_EVENT = 2;
+
+export function encodeKey({ action, keycode, repeat = 0, metaState = 0 }) {
+  const b = Buffer.allocUnsafe(14);
+  b.writeUInt8(TYPE_INJECT_KEYCODE, 0);
+  b.writeUInt8(action, 1);
+  b.writeInt32BE(keycode, 2);
+  b.writeInt32BE(repeat, 6);
+  b.writeInt32BE(metaState, 10);
+  return b;
+}
+
+/** Android mengubahnya menjadi ketukan keyboard, jadi hanya huruf yang ada di keyboard biasa yang masuk. */
+export function encodeText(text) {
+  const bytes = Buffer.from(text, 'utf8');
+  const b = Buffer.allocUnsafe(5 + bytes.length);
+  b.writeUInt8(TYPE_INJECT_TEXT, 0);
+  b.writeUInt32BE(bytes.length, 1);
+  bytes.copy(b, 5);
+  return b;
+}
 
 export function encodeTouch({
   action, pointerId, x, y, width, height, pressure = 1, actionButton = 0, buttons = 0,

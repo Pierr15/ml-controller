@@ -28,6 +28,16 @@ class FakeEmulator extends EventEmitter {
     this.sent.push(event);
   }
 
+  typed = [];
+
+  type(text) {
+    this.typed.push(text);
+  }
+
+  pressKey(keycode) {
+    this.typed.push(keycode);
+  }
+
   async screenshot() {
     if (!this.ready) throw new Error('MuMu belum tersambung');
     return this.png;
@@ -98,7 +108,7 @@ test('kode benar diterima dan langsung mendapat keadaan MuMu', async () => {
   const phone = new Phone(port);
   assert.equal(await phone.status, 101);
   await until(() => phone.texts.length > 0, 'halo');
-  assert.deepEqual(phone.texts[0], { tipe: 'halo', versi: 1, video: false, mumu: { siap: true, lebar: 1920, tinggi: 1080 } });
+  assert.deepEqual(phone.texts[0], { tipe: 'halo', versi: 1, video: false, keyboard: false, mumu: { siap: true, lebar: 1920, tinggi: 1080 } });
 });
 
 test('kode dengan spasi di ujungnya tetap diterima', async () => {
@@ -369,6 +379,46 @@ test('screenshot dikirim biner, kegagalan dikirim sebagai pesan', async () => {
   emulator.ready = false;
   phone.ws.send(JSON.stringify({ tipe: 'screenshot' }));
   await until(() => phone.texts.some((m) => m.tipe === 'screenshot_gagal'), 'pesan gagal');
+});
+
+test('ketikan diteruskan, lalu Enter kalau diminta', async () => {
+  const phone = new Phone(port);
+  await phone.status;
+  const say = (message) => phone.ws.send(JSON.stringify(message));
+  say({ tipe: 'ketik', teks: 'gg, wp! "ok"', enter: true });
+  say({ tipe: 'ketik', teks: 'lagi' });
+  say({ tipe: 'hapus' });
+  await until(() => emulator.typed.length === 4, 'ketikan');
+  assert.deepEqual(emulator.typed, ['gg, wp! "ok"', 66, 'lagi', 67]);
+});
+
+test('huruf yang tidak ada di keyboard biasa dibuang, dan isi yang salah bentuk diabaikan', async () => {
+  const phone = new Phone(port);
+  await phone.status;
+  for (const teks of [5, null, 'a\n\u0000é😀b', 'x'.repeat(300)]) phone.ws.send(JSON.stringify({ tipe: 'ketik', teks }));
+  await until(() => emulator.typed.length === 2, 'ketikan');
+  assert.deepEqual(emulator.typed, ['ab', 'x'.repeat(200)]);
+});
+
+test('HP diberi tahu saat MuMu meminta keyboard, juga HP yang baru mengambil alih', async () => {
+  await server.close();
+  const keyboard = Object.assign(new EventEmitter(), { open: false });
+  await startServer({ keyboard });
+  const asks = (phone) => phone.texts.filter((m) => m.tipe === 'keyboard').map((m) => m.buka);
+
+  const first = new Phone(port);
+  await until(() => first.texts.length > 0, 'halo');
+  assert.equal(first.texts[0].keyboard, true);
+  keyboard.open = true;
+  keyboard.emit('open', true);
+  await until(() => asks(first).length === 1, 'keyboard dibuka');
+
+  const second = new Phone(port);
+  await until(() => asks(second).length === 1, 'keyboard yang sudah terbuka');
+  keyboard.open = false;
+  keyboard.emit('open', false);
+  await until(() => asks(second).length === 2, 'keyboard ditutup');
+  assert.deepEqual([asks(first), asks(second)], [[true], [true, false]]);
 });
 
 test('pesan rusak menutup koneksi dan melepas sentuhan', async () => {

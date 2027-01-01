@@ -7,8 +7,11 @@ sealed interface LinkState {
     /** [attempt] mulai dari 1; [problem] berisi penyebab percobaan sebelumnya gagal. */
     data class Connecting(val attempt: Int, val problem: Problem?) : LinkState
 
-    /** [video] false kalau server di PC masih versi lama yang hanya bisa mengirim gambar diam. */
-    data class Connected(val emulator: EmulatorStatus, val video: Boolean) : LinkState
+    /**
+     * [video] false kalau server di PC masih versi lama yang hanya bisa mengirim gambar diam, [keyboard] false kalau
+     * belum bisa menerima ketikan.
+     */
+    data class Connected(val emulator: EmulatorStatus, val video: Boolean, val keyboard: Boolean) : LinkState
 
     /**
      * Server menolak, jadi tidak ada gunanya mencoba lagi tanpa tindakan pemakai. [until] adalah waktu

@@ -67,6 +67,18 @@ test('pecahan layar diubah ke piksel dan tidak pernah keluar layar', async () =>
   assert.deepEqual(read(2), { ...base, action: 1, x: 1919, y: 1079, pressure: 0 });
 });
 
+test('tulisan dan tombol keyboard dikirim berurutan; tulisan kosong tidak dikirim', async () => {
+  emulator.type('terlalu cepat');
+  emulator.start();
+  await waitReady();
+  emulator.type('');
+  emulator.type('gg');
+  emulator.pressKey(66);
+  while (adb.received.length < 7 + 28) await sleep(5);
+  const key = (action) => `00${action}0000004200000000${'00000000'}`;
+  assert.equal(adb.received.toString('hex'), '01000000026767' + key('00') + key('01'));
+});
+
 test('soket putus: status turun, lalu menyambung ulang sendiri', async () => {
   emulator.start();
   await waitReady();

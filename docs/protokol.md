@@ -75,9 +75,10 @@ Contoh, jari id 1 turun di titik (0,5; 0,25):
 PC → HP:
 
 ```json
-{"tipe":"halo","versi":1,"video":true,"mumu":{"siap":true,"lebar":1920,"tinggi":1080}}
+{"tipe":"halo","versi":1,"video":true,"keyboard":true,"mumu":{"siap":true,"lebar":1920,"tinggi":1080}}
 {"tipe":"mumu","siap":false,"pesan":"MuMu tidak menjawab di 127.0.0.1:16384"}
 {"tipe":"lepas"}
+{"tipe":"keyboard","buka":true}
 {"tipe":"screenshot_gagal","pesan":"MuMu belum tersambung"}
 ```
 
@@ -87,7 +88,19 @@ HP → PC:
 
 ```json
 {"tipe":"screenshot"}
+{"tipe":"ketik","teks":"gg wp","enter":true}
+{"tipe":"hapus"}
 ```
+
+## Mengetik
+
+Sejak 1.8.0, `halo` berisi `"keyboard":true` kalau server menerima ketikan. Versi lama di kedua sisi melewati pesan yang tidak dikenalnya, jadi versi protokolnya tetap 1.
+
+- `keyboard`: aplikasi di MuMu meminta tulisan (`buka` bernilai `true`) atau berhenti memintanya. `true` bisa datang beberapa kali untuk kolom yang sama, dan datang lagi kalau kolomnya diketuk lagi.
+- `ketik`: `teks` diketik di kolom yang aktif, paling panjang 200 huruf. Hanya huruf, angka, dan tanda baca ASCII; sisanya dibuang server. `enter` menekan Enter sesudahnya.
+- `hapus`: tombol hapus ditekan sekali.
+
+Server tahu keyboard diminta dari logcat MuMu (`ImeTracker`, ada sejak Android 14): satu `adb shell` terbuka selama HP tersambung, dan `dumpsys input_method` dijalankan di dalam MuMu hanya kalau ada catatan baru. Kabarnya tiba sekitar 0,2 sampai 0,4 detik setelah kolomnya dibuka (diukur 2027-01-01 di Settings, Android 15). Menanyakannya berkala lewat adb.exe akan menahan sentuhan dan gambar.
 
 ## Video
 
@@ -145,5 +158,7 @@ Acuan: `app/src/control_msg.c` dan `server/.../control/ControlMessageReader.java
 | 28 | 4 | buttons, 0 untuk jari |
 
 Kalau sambungan ke scrcpy-server mati saat jari menempel (misalnya adb dimatikan program lain), Android tetap menganggap jari itu ada dan membuang sentuhan baru yang susunan jarinya berbeda. Karena itu sesi berikutnya dibuka dengan aksi 3 (`ACTION_CANCEL`) untuk susunan slot yang sama; lihat `cancelStaleTouches` di `server/src/emulator.js`. Aksi 3 satu jari saja tidak cukup kalau ada dua jari yang tertinggal (diuji di MuMu, Android 15).
+
+Ketikan memakai dua pesan lain: tipe 0 (INJECT_KEYCODE, 14 byte: tipe, aksi, kode tombol, pengulangan, tombol pengubah) untuk Enter dan hapus, dan tipe 1 (INJECT_TEXT: tipe, panjang 4 byte, lalu teks UTF-8).
 
 Dengan `video=false`, scrcpy-server mengabaikan lebar dan tinggi layar lalu memakai x, y apa adanya, jadi server membaca sendiri resolusi MuMu (`dumpsys window displays`).

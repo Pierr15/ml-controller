@@ -61,8 +61,20 @@ export function keepVideoReady({ phones, emulator, standby }) {
   };
 }
 
+/** Ikuti keyboard di MuMu hanya selama ada HP yang bisa memakainya. */
+export function watchKeyboard({ phones, emulator, keyboard }) {
+  const update = () => {
+    if (phones.connected && emulator.ready) keyboard.start();
+    else keyboard.stop();
+  };
+  phones.on('connected', update);
+  phones.on('disconnected', update);
+  emulator.on('status', update);
+}
+
 /** HP dilepas dulu, supaya pesan angkat masuk ke soket MuMu sebelum soket itu ditutup. */
-export async function shutdown({ phones, emulator, cable, standby }) {
+export async function shutdown({ phones, emulator, cable, standby, keyboard }) {
   await phones.close();
+  keyboard?.stop();
   await Promise.all([emulator.stop(), cable?.close(), standby?.drop()]);
 }

@@ -37,6 +37,9 @@ class PcLink(private val phone: PhoneIdentity) {
 
         /** Sentuhan di MuMu sudah dilepas tanpa diminta; jari yang masih menempel tidak berlaku lagi. */
         fun onTouchesDropped() {}
+
+        /** Aplikasi di MuMu meminta tulisan, atau berhenti memintanya. Bisa dikabarkan beberapa kali. */
+        fun onTextWanted(wanted: Boolean) {}
     }
 
     var state: LinkState = LinkState.Off
@@ -46,7 +49,15 @@ class PcLink(private val phone: PhoneIdentity) {
         set(value) {
             field = value
             value?.onLinkState(state)
+            if (textWanted) value?.onTextWanted(true)
         }
+
+    /**
+     * Aplikasi di MuMu sedang meminta tulisan. Disimpan di sini, karena kabarnya bisa datang selagi layar bermain
+     * masih dibuka.
+     */
+    var textWanted = false
+        private set
 
     /** Alamat yang sedang atau terakhir dipakai. Null selama [connectByCable] masih meminta kodenya. */
     var target: ServerAddress? = null
@@ -146,6 +157,7 @@ class PcLink(private val phone: PhoneIdentity) {
 
     private fun show(next: LinkState) {
         state = next
+        if (next !is LinkState.Connected || !next.emulator.ready) textWanted = false // server mengabarkannya lagi
         // Kode yang ditolak jangan dikirim lagi diam-diam oleh [resume]; tiap percobaan mendekatkan ke blokir.
         if (next is LinkState.Refused && next.reason == Refusal.WRONG_CODE) target = null
         listener?.onLinkState(next)
@@ -158,6 +170,16 @@ class PcLink(private val phone: PhoneIdentity) {
 
     fun releaseTouches() {
         live?.send(Wire.releaseAll.toByteString())
+    }
+
+    /** Ketik [text] di kolom yang aktif di MuMu, lalu tekan Enter. */
+    fun type(text: String) {
+        live?.send(JSONObject().put("tipe", "ketik").put("teks", text).put("enter", true).toString())
+    }
+
+    /** Hapus satu huruf di kolom yang aktif di MuMu. */
+    fun erase() {
+        live?.send("""{"tipe":"hapus"}""")
     }
 
     /** [onResult] dipanggil di main thread dengan isi PNG, atau null dan alasan gagalnya. */
@@ -197,6 +219,7 @@ class PcLink(private val phone: PhoneIdentity) {
     private var attempt = 0
     private var problem: Problem? = null
     private var video = false
+    private var keyboard = false
     private var socket: WebSocket? = null
 
     /** Naik setiap kali percobaan baru dimulai; jawaban dari percobaan lama diabaikan. */
@@ -289,15 +312,23 @@ class PcLink(private val phone: PhoneIdentity) {
                 "halo" -> {
                     val emulator = readEmulator(message.getJSONObject("mumu"))
                     video = message.optBoolean("video")
+                    keyboard = message.optBoolean("keyboard")
                     live = webSocket
                     attempt = 0
                     problem = null
                     delays.clear()
-                    publish(LinkState.Connected(emulator, video))
+                    publish(LinkState.Connected(emulator, video, keyboard))
                     worker.post(pulse)
                 }
-                "mumu" -> if (live != null) publish(LinkState.Connected(readEmulator(message), video))
+                "mumu" -> if (live != null) publish(LinkState.Connected(readEmulator(message), video, keyboard))
                 "lepas" -> main.post { listener?.onTouchesDropped() }
+                "keyboard" -> {
+                    val wanted = message.getBoolean("buka")
+                    main.post {
+                        textWanted = wanted
+                        listener?.onTextWanted(wanted)
+                    }
+                }
                 "screenshot_gagal" -> finishScreenshot(null, message.optString("pesan"))
             }
         } catch (_: JSONException) {

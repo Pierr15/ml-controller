@@ -5,6 +5,7 @@ import { WebSocketServer } from 'ws';
 import {
   MAX_FRAME_SIZE, PROTOCOL_VERSION, decodeFrame, encodePong, encodeScreenshot, encodeVideo,
 } from './phone-protocol.js';
+import { KEY_DELETE, KEY_ENTER } from './scrcpy-protocol.js';
 import { CodeGuard, isLoopback, isSameCode } from './session.js';
 import { TouchState } from './touch-state.js';
 import { LateWatch, VideoGate } from './video.js';
@@ -14,6 +15,7 @@ const CLOSE_NORMAL = 1000;
 const CLOSE_GOING_AWAY = 1001;
 
 const MAX_NAME_LENGTH = 40;
+const MAX_TYPED_LENGTH = 200;
 
 const VIDEO_PATH = '/video';
 const CODE_PATH = '/kode';
@@ -34,6 +36,8 @@ const REJECT = {
  * Video berjalan di WebSocket kedua milik HP yang sama, supaya gambar yang mengantre tidak menahan
  * jawaban ping. Tanpa [createVideo], HP diberi tahu bahwa server ini tidak punya video.
  *
+ * [keyboard] adalah KeyboardWatch; tanpa itu, HP diberi tahu bahwa server ini tidak menerima ketikan.
+ *
  * [cableReady] menjawab apakah ada HP yang tercolok lewat adb. Hanya selama itu kode sesinya boleh diminta; lihat
  * #onRequest.
  *
@@ -47,12 +51,13 @@ export class PhoneServer extends EventEmitter {
   #watch = null;
 
   constructor({
-    code, emulator, createVideo = null, cableReady = () => false, silentMs = 1500, deadMs = 6000, guard = new CodeGuard(),
+    code, emulator, createVideo = null, keyboard = null, cableReady = () => false, silentMs = 1500, deadMs = 6000, guard = new CodeGuard(),
   }) {
     super();
     this.code = code;
     this.emulator = emulator;
     this.createVideo = createVideo;
+    this.keyboard = keyboard;
     this.cableReady = cableReady;
     this.silentMs = silentMs;
     this.deadMs = deadMs;
@@ -63,6 +68,9 @@ export class PhoneServer extends EventEmitter {
     this.#http.on('upgrade', (req, socket, head) => this.#onUpgrade(req, socket, head));
 
     emulator.on('status', () => this.#onEmulatorStatus());
+    keyboard?.on('open', (open) => {
+      if (this.#phone) send(this.#phone.ws, { tipe: 'keyboard', buka: open });
+    });
   }
 
   get connected() {
@@ -196,8 +204,14 @@ export class PhoneServer extends EventEmitter {
     });
 
     send(ws, {
-      tipe: 'halo', versi: PROTOCOL_VERSION, video: this.createVideo !== null, mumu: this.emulator.describe(),
+      tipe: 'halo',
+      versi: PROTOCOL_VERSION,
+      video: this.createVideo !== null,
+      keyboard: this.keyboard !== null,
+      mumu: this.emulator.describe(),
     });
+    // HP yang mengambil alih tidak mendengar kabar yang sudah dikirim ke HP sebelumnya.
+    if (this.keyboard?.open) send(ws, { tipe: 'keyboard', buka: true });
     this.emit('connected', ip, about);
   }
 
@@ -224,6 +238,13 @@ export class PhoneServer extends EventEmitter {
       return;
     }
     if (message?.tipe === 'screenshot') this.#sendScreenshot(phone);
+    else if (message?.tipe === 'ketik') this.#type(message);
+    else if (message?.tipe === 'hapus') this.emulator.pressKey(KEY_DELETE);
+  }
+
+  #type({ teks, enter }) {
+    if (typeof teks === 'string') this.emulator.type(teks.replace(/[^ -~]/g, '').slice(0, MAX_TYPED_LENGTH));
+    if (enter === true) this.emulator.pressKey(KEY_ENTER);
   }
 
   async #sendScreenshot(phone) {

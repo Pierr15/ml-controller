@@ -12,8 +12,17 @@ import id.mlcontroller.R
 import id.mlcontroller.databinding.ItemMenuBinding
 import kotlin.math.roundToInt
 
-/** Satu baris menu. [note] menjelaskan akibatnya, kalau judulnya saja tidak cukup. */
-internal class MenuItem(val title: Int, val icon: Int? = null, val note: Int? = null, val onPick: () -> Unit)
+/**
+ * Satu baris menu. [note] menjelaskan akibatnya, kalau judulnya saja tidak cukup. [checked] untuk menu pilihan: yang
+ * sedang dipakai diberi tanda centang di tempat ikon.
+ */
+internal class MenuItem(
+    val title: Int,
+    val icon: Int? = null,
+    val note: Int? = null,
+    val checked: Boolean? = null,
+    val onPick: () -> Unit,
+)
 
 /** Menu di bawah [anchor]. PopupMenu bawaan tidak bisa memuat ikon berwarna dan baris keterangan. */
 internal fun showMenu(anchor: View, widthDp: Int, items: List<MenuItem>) {
@@ -31,6 +40,11 @@ internal fun showMenu(anchor: View, widthDp: Int, items: List<MenuItem>) {
         val row = ItemMenuBinding.inflate(LayoutInflater.from(anchor.context), list, true)
         row.icon.isVisible = item.icon != null
         item.icon?.let(row.icon::setImageResource)
+        if (item.checked != null) {
+            row.icon.setImageResource(R.drawable.ic_check)
+            row.icon.visibility = if (item.checked) View.VISIBLE else View.INVISIBLE
+            row.root.isSelected = item.checked // dibacakan oleh pembaca layar
+        }
         row.title.setText(item.title)
         row.note.isVisible = item.note != null
         item.note?.let(row.note::setText)

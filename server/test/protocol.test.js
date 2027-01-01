@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import { parseDisplaySize, trimToPng } from '../src/adb.js';
 import { decodeFrame, encodePong, encodeScreenshot } from '../src/phone-protocol.js';
-import { SCRCPY_SHA256, encodeTouch } from '../src/scrcpy-protocol.js';
+import { KEY_ENTER, SCRCPY_SHA256, encodeKey, encodeText, encodeTouch } from '../src/scrcpy-protocol.js';
 
 test('pesan sentuh sama persis dengan unit test scrcpy v3.3.4', () => {
   // Nilai dari test_serialize_inject_touch_event di app/tests/test_control_msg_serialize.c
@@ -29,6 +29,13 @@ test('pesan sentuh sama persis dengan unit test scrcpy v3.3.4', () => {
     0x00, 0x00, 0x00, 0x01,
     0x00, 0x00, 0x00, 0x01,
   ]);
+});
+
+test('pesan tombol dan tulisan sama persis dengan unit test scrcpy v3.3.4', () => {
+  // Nilai dari test_serialize_inject_keycode dan test_serialize_inject_text
+  const key = encodeKey({ action: 1, keycode: KEY_ENTER, repeat: 5, metaState: 0x41 });
+  assert.equal(key.toString('hex'), '0001' + '00000042' + '00000005' + '00000041');
+  assert.equal(encodeText('hello, world!').toString('hex'), '01' + '0000000d' + Buffer.from('hello, world!').toString('hex'));
 });
 
 test('jari dikirim tanpa tombol mouse, tekanan 0 saat diangkat', () => {

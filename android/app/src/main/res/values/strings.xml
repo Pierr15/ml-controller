@@ -59,6 +59,17 @@
     <string name="screen_loading">Mengambil gambar ML</string>
     <string name="video_failed">Video layar ML gagal</string>
 
+    <!-- Mengetik untuk ML -->
+    <string name="type_description">Buka keyboard. Tahan untuk memilih keyboard.</string>
+    <string name="keyboard_phone">Keyboard bawaan HP</string>
+    <string name="keyboard_phone_note">Ada saran kata dan ketik geser</string>
+    <string name="keyboard_own">Keyboard ML Controller</string>
+    <string name="keyboard_own_note">Langsung terbuka, tanpa saran kata</string>
+    <string name="typing_hint">Ketik untuk ML</string>
+    <string name="typing_done">Selesai</string>
+    <string name="typing_close">Tutup keyboard</string>
+    <string name="typing_dropped">Emoji dan huruf khusus tidak ikut terkirim</string>
+
     <!-- Mode edit -->
     <string name="add">Tambah</string>
     <string name="background">Latar</string>

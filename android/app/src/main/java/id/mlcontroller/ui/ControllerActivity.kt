@@ -25,6 +25,7 @@ import id.mlcontroller.pad.DefaultLayout
 import id.mlcontroller.pad.PadBackground
 import id.mlcontroller.pad.PadLayout
 import id.mlcontroller.store.BarPlacement
+import id.mlcontroller.store.KeyboardChoice
 import id.mlcontroller.store.SavedAddress
 import org.json.JSONException
 
@@ -38,6 +39,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
     private lateinit var screenMode: ScreenMode
     private lateinit var live: LiveScreen
     private lateinit var bar: ControlBar
+    private lateinit var typing: TypingBar
 
     /** Null sampai pemakai menyimpan; selama itu layout awal mengikuti ukuran layar. */
     private var saved: PadLayout? = null
@@ -61,6 +63,13 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
 
     /** Server di PC bisa mengirim video. Diingat selama putus, supaya tampilannya tidak berganti-ganti. */
     private var videoOffered = false
+
+    /** Server di PC bisa menerima ketikan. */
+    private var typingOffered = false
+
+    /** Layar ML terlihat di HP, di mode Layar ML atau sebagai latar. */
+    private val showsGame
+        get() = playable && !editMode.active && (screenMode.active || background?.kind == BackgroundKind.LIVE)
 
     /** Layar ML ditampilkan sebagai video; false berarti memakai gambar diam. */
     val usesVideo get() = videoOffered && live.state != LiveScreen.State.FAILED
@@ -115,12 +124,19 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
             ui, BarPlacement(this),
             onScreen = { useScreenMode(true) }, onEdit = { startEditing() }, onDisconnect = ::askDisconnect,
         )
+        typing = TypingBar(ui, link, window, KeyboardChoice(this), ::arrangeBars)
+        ui.type.setOnClickListener { if (typing.open) typing.close() else typing.show() }
+        ui.type.setOnLongClickListener {
+            typing.chooseKeyboard(it)
+            true
+        }
         ui.pad.listener = this
         ui.pad.onSized = { width, height -> ui.pad.post { onPadSized(width, height) } }
         ui.buttons.setOnClickListener { useScreenMode(false) }
         onBackPressedDispatcher.addCallback(this) {
             when {
                 editMode.active -> editMode.goBack()
+                typing.open -> typing.close()
                 bar.close() -> Unit
                 screenMode.active -> useScreenMode(false)
                 else -> askDisconnect()
@@ -145,6 +161,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         wifiLock?.release()
         if (link.listener === this) link.listener = null
         playable = false
+        typing.close()
         bar.close()
         arrangeLive()
         screenMode.onHidden()
@@ -161,7 +178,9 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) window.hideSystemBars()
+        if (!hasFocus) return
+        window.hideSystemBars()
+        typing.onWindowFocused()
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -182,6 +201,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         val unfinished = restoredEdit
         restoredEdit = null
         if (editOnly || unfinished != null) startEditing(unfinished)
+        typeIfWanted()
     }
 
     private fun useLayout(next: PadLayout) {
@@ -205,8 +225,11 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
     }
 
     private fun arrangeBars() {
-        bar.arrange(playing = !editMode.active, wholeScreen = screenMode.active, reachable = playable)
+        if (!showsGame) typing.close()
+        // Kotak ketik memakai tempat yang sama dengan bilah kontrol.
+        bar.arrange(playing = !editMode.active && !typing.open, wholeScreen = screenMode.active, reachable = playable)
         ui.screenTools.isVisible = screenMode.active
+        ui.type.isVisible = typingOffered && playable
     }
 
     private fun useScreenMode(on: Boolean) {
@@ -219,6 +242,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         }
         arrangeLive()
         arrangeBars()
+        if (on) typeIfWanted()
     }
 
     // ---- video ----
@@ -304,6 +328,17 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
 
     override fun onTouchesDropped() = ui.pad.releaseTouches()
 
+    // ---- mengetik ----
+
+    override fun onTextWanted(wanted: Boolean) {
+        if (wanted) typeIfWanted() else typing.end()
+    }
+
+    /** ML bisa sudah meminta tulisan sebelum layarnya terlihat di HP. */
+    private fun typeIfWanted() {
+        if (link.textWanted && showsGame) typing.show()
+    }
+
     // ---- status ----
 
     override fun onLinkState(state: LinkState) {
@@ -312,7 +347,10 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         val ready = state is LinkState.Connected && state.emulator.ready
         if (ready && !playable) ui.pad.releaseTouches()
         playable = ready
-        if (state is LinkState.Connected) videoOffered = state.video
+        if (state is LinkState.Connected) {
+            videoOffered = state.video
+            typingOffered = state.keyboard
+        }
         arrangeBars()
         when (state) {
             LinkState.Off -> showStatus(R.string.status_offline, R.color.text_muted)

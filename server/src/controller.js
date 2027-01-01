@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 import { DelayLog } from './delay-log.js';
 import { Emulator } from './emulator.js';
-import { keepVideoReady, shutdown, watchScreenSize } from './lifecycle.js';
+import { KeyboardWatch } from './keyboard.js';
+import { keepVideoReady, shutdown, watchKeyboard, watchScreenSize } from './lifecycle.js';
 import { listAddresses, readAdapterDescriptions, sortAddresses } from './network.js';
 import { PhoneServer } from './phone-server.js';
 import { SCRCPY_SHA256, SCRCPY_VERSION } from './scrcpy-protocol.js';
@@ -28,10 +29,12 @@ export async function openController({ adb, code, settings }) {
   const emulator = new Emulator({ adb, serverFile: SCRCPY_FILE });
   const standby = new VideoStandby(() => launchVideo({ adb, size: settings.videoSize, fps: settings.videoFps }));
   const cable = new UsbDebugging({ adb, port: settings.port });
+  const keyboard = new KeyboardWatch({ adb });
   const phones = new PhoneServer({
-    code, emulator, createVideo: () => new VideoStream(() => standby.take()), cableReady: () => cable.ready,
+    code, emulator, keyboard, createVideo: () => new VideoStream(() => standby.take()), cableReady: () => cable.ready,
   });
   await phones.listen(settings.port);
+  watchKeyboard({ phones, emulator, keyboard });
 
   let stopping = false;
   return {
@@ -51,7 +54,7 @@ export async function openController({ adb, code, settings }) {
       if (stopping) return;
       stopping = true;
       setTimeout(() => process.exit(0), STOP_LIMIT_MS).unref();
-      await shutdown({ phones, emulator, cable, standby });
+      await shutdown({ phones, emulator, cable, standby, keyboard });
       process.exit(0);
     },
   };

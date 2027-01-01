@@ -3,7 +3,7 @@ import net from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
-  ACTION_CANCEL, ACTION_MOVE, ACTION_UP, encodeTouch,
+  ACTION_CANCEL, ACTION_DOWN, ACTION_MOVE, ACTION_UP, encodeKey, encodeText, encodeTouch,
 } from './scrcpy-protocol.js';
 import { REMOTE_JAR, openScrcpy } from './scrcpy-session.js';
 
@@ -60,6 +60,17 @@ export class Emulator extends EventEmitter {
     if (!this.#socket?.writable) return;
     this.#track(action, id, x, y);
     this.#inject(action, id, x, y);
+  }
+
+  /** Ketik di kolom yang sedang aktif. */
+  type(text) {
+    if (this.#socket?.writable && text !== '') this.#socket.write(encodeText(text));
+  }
+
+  /** Tekan lalu lepas satu tombol keyboard. */
+  pressKey(keycode) {
+    if (!this.#socket?.writable) return;
+    for (const action of [ACTION_DOWN, ACTION_UP]) this.#socket.write(encodeKey({ action, keycode }));
   }
 
   #inject(action, id, x, y) {

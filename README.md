@@ -107,6 +107,14 @@ Kalau videonya gagal, HP memakai gambar diam dan ikon panah melingkar muncul unt
 
 **Main sambil melihat ML di HP.** Pilih latar **ML langsung** (bagian 6). Videonya utuh di tengah layar, jadi tombol HP berada sedikit di luar ikon ML aslinya, dan sentuhan di luar tombol mengikuti letak videonya. Atur *Redup* kalau videonya mengganggu tombol.
 
+**Mengetik.** Di mode Layar ML dan latar ML langsung, keyboard HP muncul sendiri saat ML meminta tulisan, misalnya setelah kolom chat diketuk. Tulis di kotak di atas layar, lalu tekan **Selesai**: tulisannya masuk ke ML dan Enter ditekan.
+
+- Kalau kotaknya kosong, tombol hapus menghapus tulisan yang sudah ada di ML.
+- Gambar ML yang masih terlihat tetap bisa disentuh selama keyboard terbuka.
+- Keyboard yang tertutup bisa dibuka lagi dengan mengetuk kolomnya di ML, atau ikon keyboard di kiri mode Layar ML. Ikon itu juga untuk MuMu dengan Android 12, yang tidak memberi tahu kapan keyboard dibutuhkan.
+- Yang bisa dikirim hanya huruf, angka, dan tanda baca biasa, tanpa emoji.
+- HP yang lambat membuka keyboard bawaannya bisa memakai **Keyboard ML Controller**: tahan ikon keyboard di mode Layar ML, lalu pilih. Keyboard ini langsung terbuka, tetapi tidak punya saran kata, koreksi otomatis, atau ketik geser. Pilihannya diingat, dan berlaku juga di latar ML langsung.
+
 Video hanya dikirim selama terlihat di HP. Suaranya tetap keluar dari PC.
 
 **Bilah kontrol.** Bilah di tengah atas berisi delay, ikon Layar ML, dan menu titik tiga untuk **Atur** dan **Putuskan**. Panah ganda di ujung kirinya menyembunyikan bilah itu menjadi gagang tipis di tepi kiri:
@@ -169,6 +177,7 @@ Buka **Periksa masalah** di jendela PC. Halaman itu memeriksa MuMu, HP, dan Wind
 | Deteksi tidak menemukan ikon | gambarnya bukan layar atur HUD di ML, atau gambar ikonnya berubah setelah ML diperbarui; tandai lewat **Titik tujuan** |
 | Menekan Beli atau Jual malah menjalankan skill | tombol HP menutupi menu ML; masuk ke mode Layar ML (bagian 5) |
 | Gambar di mode Layar ML tidak bergerak | videonya gagal dan HP memakai gambar diam; keluar lalu masuk lagi ke mode Layar ML, dan lihat alasannya di HP |
+| Keyboard HP tidak muncul sendiri saat chat ML dibuka | masuk ke mode Layar ML lalu tekan ikon keyboard di kiri. Kalau ikonnya tidak ada, aplikasi PC-nya lebih lama dari 1.8.0 |
 | ML menjadi patah-patah saat video menyala | video dibuat oleh CPU PC; pilih **30 fps** di Pengaturan, lalu buka lagi videonya |
 | Gambar di HP sesekali berhenti sebentar | lihat sebabnya di `adb -d logcat -s MlcVideo`: "gambar berhenti … ms". Kalau paketnya juga berjeda selama itu, penyebabnya PC, MuMu, atau sambungannya; kalau tidak, HP-nya. Layar MuMu yang memang diam lebih dari satu detik juga tercatat begini |
 | Tombol sesekali terasa telat | nyalakan **Catat keterlambatan gambar** di Pengaturan, main sebentar, lalu buka catatannya: angka telat yang besar berarti PC atau MuMu sedang berat. Kalau tidak, lihat `adb -d logcat -s MlcVideo MlcTouch`: "gambar tertahan di HP" berarti HP-nya sedang berat, dan MlcTouch mencatat tekanan yang tertahan atau diabaikan. Kalau keduanya bersih, periksa ping di dalam ML |
@@ -185,7 +194,7 @@ Buka **Periksa masalah** di jendela PC. Halaman itu memeriksa MuMu, HP, dan Wind
 - Lewat USB debugging blokirnya selalu 30 detik, dan semua HP lewat jalur itu dihitung sebagai satu. Halaman web di PC tidak bisa ikut mencoba, karena sambungan dari peramban ditolak.
 - Selama ada HP yang tercolok dengan USB debugging, kode sesinya bisa diminta lewat kabel. Perangkat lain di jaringan dan halaman web tidak bisa memintanya, tetapi aplikasi lain di HP itu, program lain di PC, dan aplikasi di dalam MuMu bisa.
 - Maksimal 10 jari (batas scrcpy-server).
-- Koneksi HP ↔ PC tidak dienkripsi. Pakai di jaringan sendiri.
+- Koneksi HP ↔ PC tidak dienkripsi, termasuk tulisan yang diketik di HP. Pakai di jaringan sendiri, dan jangan mengetik kata sandi lewat WiFi umum.
 - **Risiko akun.** Ketentuan Layanan Mobile Legends melarang "automated scripts, software, code or systems" yang berinteraksi dengan game. Aplikasi ini tidak mengotomatiskan apa pun dan tidak mengubah berkas game, tetapi tidak ditemukan pernyataan Moonton yang mengizinkan controller seperti ini. Risikonya ditanggung sendiri.
 
 ## Untuk pengembang
