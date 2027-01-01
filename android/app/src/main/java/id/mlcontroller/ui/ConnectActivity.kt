@@ -483,6 +483,9 @@ class ConnectActivity : ComponentActivity(), PcLink.Listener {
             scan.scanClose.translationX = -safe.right.toFloat()
             scan.scanClose.translationY = safe.top.toFloat()
             scan.scanStatus.translationY = -safe.bottom.toFloat()
+            // Di Android 9, permintaan tata letak dari sini hilang kalau datang saat bilahnya sedang disembunyikan.
+            // Sesudah itu layarnya tidak pernah disusun ulang, dan pesan yang baru muncul tidak mendapat tempat.
+            ui.root.post { if (ui.content.isLayoutRequested) ui.root.rootView.requestLayout() }
             WindowInsetsCompat.CONSUMED
         }
     }
