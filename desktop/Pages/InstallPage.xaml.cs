@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,6 +17,9 @@ public partial class InstallPage : UserControl, IPage
 {
     static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
 
+    /// <summary>Lebar "Hapus aplikasi lama" dan "Batal", yang bergantian di tempat yang sama.</summary>
+    const double RemoveWidth = 176;
+
     readonly Session _session;
     readonly IShell _shell;
     readonly DispatcherTimer _timer;
@@ -29,7 +33,15 @@ public partial class InstallPage : UserControl, IPage
     bool _installing;
     bool _installed;
     InstallProblem _problem;
+
+    /// <summary>Pertanyaan sebelum menghapus aplikasi lama sedang ditampilkan.</summary>
+    bool _asking;
+    bool _removing;
+
+    /// <summary>Aplikasi lama sudah dihapus lewat halaman ini, jadi profilnya perlu diimpor lagi.</summary>
+    bool _removed;
     Action _action;
+    Action _other;
 
     internal InstallPage(Session session, IShell shell)
     {
@@ -51,7 +63,13 @@ public partial class InstallPage : UserControl, IPage
     {
         _timer.Stop();
         if (_installing) return;
-        _installed = false;
+        Forget();
+    }
+
+    /// <summary>Hasil pemasangan dan pertanyaannya hanya berlaku untuk HP yang tadi, selama halamannya terbuka.</summary>
+    void Forget()
+    {
+        _installed = _asking = _removed = false;
         _problem = InstallProblem.None;
     }
 
@@ -80,8 +98,7 @@ public partial class InstallPage : UserControl, IPage
             {
                 _serial = chosen?.Serial;
                 _details = null;
-                _installed = false;
-                _problem = InstallProblem.None;
+                Forget();
             }
             if (chosen is { Allowed: true } && _details == null) _details = await _phones.Describe(chosen.Serial);
             if (chosen is not { Allowed: true }) _details = null;
@@ -93,14 +110,24 @@ public partial class InstallPage : UserControl, IPage
         Draw();
     }
 
-    async void Install()
+    void Install() => Install(_serial, remove: false);
+
+    /// <summary>[remove] menghapus aplikasi lama dulu, dan hanya diisi setelah pemakai menjawab pertanyaannya.</summary>
+    async void Install(string serial, bool remove)
     {
-        var serial = _serial;
         _installing = true;
-        _installed = false;
+        _installed = _asking = false;
         _problem = InstallProblem.None;
+        _removing = remove;
         Draw();
-        _problem = await _phones.Install(serial, Places.Apk);
+        if (remove)
+        {
+            _removed = await _phones.Remove(serial);
+            _removing = false;
+            if (_removed && _details != null) _details.App = null;
+            Draw();
+        }
+        _problem = remove && !_removed ? InstallProblem.NotRemoved : await _phones.Install(serial, Places.Apk);
         _installed = _problem == InstallProblem.None;
         if (_installed)
         {
@@ -147,16 +174,24 @@ public partial class InstallPage : UserControl, IPage
         else
         {
             AddSteps(StepState.Done, StepState.Done, StepState.Done, name);
-            if (_installing)
+            if (_removing)
+            {
+                Steps.Children.Add(new StepRow(4, StepState.Now, "Menghapus aplikasi lama", "Jangan cabut kabelnya."));
+                Finish(null, "App", "Setelah ini versi barunya langsung dipasang", "Menghapus", null);
+            }
+            else if (_installing)
             {
                 Steps.Children.Add(new StepRow(4, StepState.Now, $"Memasang versi {version}", "Kalau HP bertanya, tekan **Install**. Jangan cabut kabelnya."));
                 Finish(null, "Installing", "Biasanya kurang dari satu menit", "Memasang", null);
             }
+            else if (_asking) DrawQuestion(name, chosen.Serial);
+            else if (_problem == InstallProblem.OtherSignature) DrawOtherSignature();
             else if (_problem != InstallProblem.None)
             {
                 Steps.Children.Add(new StepRow(4, StepState.Failed, ProblemTitle(_problem), ProblemText(_problem)));
                 Finish(null, _problem == InstallProblem.RefusedByXiaomi ? "Xiaomi" : _details?.App == null ? "Install" : "App",
-                    "Tidak ada yang berubah di HP", "Coba lagi", Install);
+                    _removed ? "Aplikasi lama sudah dihapus dari HP" : _problem == InstallProblem.NotRemoved ? "Versi baru belum dipasang"
+                    : "Tidak ada yang berubah di HP", "Coba lagi", Install);
             }
             else if (_details == null) Finish(null, "Connect", "Membaca versi di HP", "Pasang ke HP", null);
             else if (Places.Apk == null) Finish(null, "Connect", "Berkas aplikasi HP tidak ada. Pasang ulang ML Controller di PC ini.", "Pasang ke HP", null);
@@ -164,12 +199,59 @@ public partial class InstallPage : UserControl, IPage
             else if (_details.App < Places.Version) Finish(null, "App", $"Di HP sekarang {_details.App}. Susunan tombol tidak akan hilang.", $"Perbarui ke {version}", Install);
             else
             {
-                if (_installed) Steps.Children.Add(new StepRow(4, StepState.Done, $"Versi {_details.App} terpasang"));
+                if (_installed) Steps.Children.Add(new StepRow(4, StepState.Done, $"Versi {_details.App} terpasang", !_removed ? null
+                    : "Untuk mengembalikan profilnya, buka ML Controller di HP. Tekan **Atur tombol tanpa menyambung**, lalu **Lainnya**, "
+                    + "**Profil**, dan **Impor**, dan pilih file ekspornya. Setelah itu ketuk profil yang mau dipakai. "
+                    + "Profil Utama yang lama sekarang bernama **Utama (2)**."));
                 Finish(null, "App", _installed ? "Buka ML Controller di HP, lalu tekan Kabel USB"
                     : _details.App > Places.Version ? $"HP memakai versi {_details.App}, lebih baru dari PC ini"
                     : $"HP sudah memakai versi {_details.App}", "Lihat kode", () => _shell.Open(PageName.Connect));
             }
         }
+    }
+
+    /// <summary>
+    /// Android menolak menimpa aplikasi yang ditandatangani kunci lain. Jalan satu-satunya menghapus yang lama, dan
+    /// itu ikut menghapus semua profil, jadi yang pertama disebut adalah cara menyelamatkannya.
+    /// </summary>
+    void DrawOtherSignature()
+    {
+        Steps.Children.Add(new StepRow(4, StepState.Failed, "Ekspor dulu, lalu hapus aplikasi lama", OtherSignatureText(_details?.App)));
+        // Seluruh tombol ini nanti tertutup "Batal", jadi ketukan dobel tidak bisa ikut menjawab pertanyaannya.
+        Finish(null, "App", "Tidak ada yang berubah di HP", "Hapus aplikasi lama", Ask, "PillButton");
+        Action.MinWidth = RemoveWidth;
+        if (!Phones.CanExport(_details?.App)) Offer($"Unduh {Phones.ExportSince}", () => Process.Start(Updates.PageOf(Phones.ExportSince)), "PrimaryButton");
+    }
+
+    internal static string OtherSignatureText(Version installed) =>
+        "Versi baru ditandatangani dengan kunci lain, jadi tidak bisa menimpa yang lama. Menghapus yang lama ikut menghapus "
+        + (Phones.CanExport(installed)
+            ? "semua profil. Buka ML Controller di HP. Tekan **Atur tombol tanpa menyambung**, lalu **Lainnya**, **Profil**, dan **Ekspor semua**."
+            : $"susunan tombolnya, dan versi {installed} di HP belum bisa mengekspor. Pasang dulu ML Controller **{Phones.ExportSince}** di PC ini, perbarui HP, lalu ekspor. "
+            + "Setelah itu kembali ke versi ini.");
+
+    void Ask()
+    {
+        _asking = true;
+        Draw();
+    }
+
+    void DrawQuestion(string name, string serial)
+    {
+        Steps.Children.Add(new StepRow(4, StepState.Failed, $"Hapus ML Controller dari {name}?",
+            "Semua profil dan gambar latar di HP ini hilang, dan PC tidak punya salinannya. Lanjutkan hanya kalau file ekspornya sudah tersimpan, "
+            + "atau susunannya memang tidak dibutuhkan lagi."));
+        Finish(null, "App", "Tidak ada yang berubah di HP", "Batal", () =>
+        {
+            _asking = false;
+            Draw();
+        }, "PillButton");
+        Action.MinWidth = RemoveWidth;
+        Offer("Hapus lalu pasang", () =>
+        {
+            // HP-nya bisa sudah ditukar sejak pertanyaan ini digambar.
+            if (_asking && !_installing && serial == _serial) Install(serial, remove: true);
+        }, "DangerButton");
     }
 
     void AddSteps(StepState debugging, StepState cable, StepState allow, string name)
@@ -210,14 +292,18 @@ public partial class InstallPage : UserControl, IPage
     }
 
     /// <summary>[screen]: Connect, Install, App, Installing, Allow, atau Xiaomi.</summary>
-    void Finish(string extra, string screen, string footer, string button, Action action)
+    void Finish(string extra, string screen, string footer, string button, Action action, string style = "PrimaryButton")
     {
         Rich.SetText(Extra, extra);
         Extra.Visibility = extra == null ? Visibility.Collapsed : Visibility.Visible;
         Footer.Text = footer;
         Action.Content = button;
         Action.IsEnabled = action != null;
+        Action.Style = (Style)FindResource(style);
+        Action.MinWidth = 0;
         _action = action;
+        Other.Visibility = Visibility.Collapsed;
+        _other = null;
 
         EmptyScreen.Visibility = Seen(screen is "Connect" or "Install");
         if (screen is "Connect" or "Install") EmptyIcon.Data = (Geometry)FindResource("Icon" + screen);
@@ -227,6 +313,15 @@ public partial class InstallPage : UserControl, IPage
         XiaomiScreen.Visibility = Seen(screen == "Xiaomi");
         Cable.Fill = Plug.Fill = (Brush)FindResource(_plugged.Count > 0 ? "Accent" : "RaisedStrong");
         ShowProgress(screen == "Installing");
+    }
+
+    /// <summary>Tombol kedua, di kiri tombol utama. Panggil setelah Finish().</summary>
+    void Offer(string button, Action action, string style)
+    {
+        Other.Content = button;
+        Other.Style = (Style)FindResource(style);
+        Other.Visibility = Visibility.Visible;
+        _other = action;
     }
 
     /// <summary>adb tidak melaporkan kemajuannya, jadi batangnya hanya bergerak, tidak menjanjikan persentase.</summary>
@@ -246,7 +341,7 @@ public partial class InstallPage : UserControl, IPage
     static string ProblemTitle(InstallProblem problem) => problem switch
     {
         InstallProblem.RefusedByXiaomi or InstallProblem.RefusedByPhone => "HP menolak pemasangan",
-        InstallProblem.OtherSignature => "Aplikasi lama harus dihapus dulu",
+        InstallProblem.NotRemoved => "Aplikasi lama belum terhapus",
         InstallProblem.NewerInstalled => "Di HP sudah ada versi yang lebih baru",
         InstallProblem.AndroidTooOld => "HP ini perlu Android 9 atau lebih baru",
         InstallProblem.StorageFull => "Penyimpanan HP penuh",
@@ -259,7 +354,7 @@ public partial class InstallPage : UserControl, IPage
     {
         InstallProblem.RefusedByXiaomi => "Di HP Xiaomi, buka **Developer options**, nyalakan **Install via USB**, lalu coba lagi.",
         InstallProblem.RefusedByPhone => "Buka kunci HP, tekan **Coba lagi**, lalu tekan **Install** saat HP bertanya.",
-        InstallProblem.OtherSignature => "Aplikasi di HP dibuat di PC lain. Hapus dari HP, lalu coba lagi. Susunan tombolnya ikut terhapus.",
+        InstallProblem.NotRemoved => "Pastikan kabelnya masih tercolok. Kalau HP menolak, hapus sendiri ML Controller di HP, lalu tekan **Coba lagi**.",
         InstallProblem.NewerInstalled => "Perbarui ML Controller di PC, atau pakai saja yang sudah ada di HP.",
         InstallProblem.AndroidTooOld => "Aplikasinya tidak bisa jalan di Android yang lebih lama.",
         InstallProblem.StorageFull => "Hapus beberapa berkas di HP, lalu coba lagi.",
@@ -269,4 +364,6 @@ public partial class InstallPage : UserControl, IPage
     };
 
     void OnAction(object sender, RoutedEventArgs e) => _action?.Invoke();
+
+    void OnOther(object sender, RoutedEventArgs e) => _other?.Invoke();
 }

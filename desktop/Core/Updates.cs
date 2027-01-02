@@ -26,6 +26,9 @@ static class Updates
     const string Latest = "https://api.github.com/repos/" + Repo + "/releases/latest";
     const string Files = "https://github.com/" + Repo + "/releases/download/";
 
+    /// <summary>Halaman rilis versi tertentu, untuk dibuka di peramban.</summary>
+    public static string PageOf(Version version) => "https://github.com/" + Repo + "/releases/tag/v" + version;
+
     /// <summary>Null kalau tidak ada yang lebih baru, atau GitHub tidak bisa dihubungi.</summary>
     public static async Task<Release> Find(Version current)
     {

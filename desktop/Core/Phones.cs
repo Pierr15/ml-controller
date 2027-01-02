@@ -23,6 +23,9 @@ sealed class PhoneDetails
 
     /// <summary>Versi ML Controller di HP itu, atau null kalau belum terpasang.</summary>
     public Version App { get; set; }
+
+    /// <summary>HP-nya benar-benar menjawab, jadi App yang null berarti memang tidak terpasang.</summary>
+    public bool Answered => Maker.Length > 0;
 }
 
 enum InstallProblem
@@ -31,6 +34,7 @@ enum InstallProblem
     RefusedByXiaomi,
     RefusedByPhone,
     OtherSignature,
+    NotRemoved,
     NewerInstalled,
     AndroidTooOld,
     StorageFull,
@@ -44,8 +48,12 @@ sealed class Phones
 {
     public const string Package = "id.mlcontroller";
 
+    /// <summary>Versi aplikasi HP pertama yang bisa mengekspor profil layout.</summary>
+    public static readonly Version ExportSince = new(1, 9, 0);
+
     // ColorOS menahan pemasangan sampai pemakai menyetujuinya di HP.
     static readonly TimeSpan InstallLimit = TimeSpan.FromMinutes(5);
+    static readonly TimeSpan RemoveLimit = TimeSpan.FromMinutes(1);
     static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
     static readonly Regex Wireless = new(@":|^emulator-|\._tcp");
 
@@ -72,6 +80,17 @@ sealed class Phones
     {
         var result = await Run.Read(_adb, InstallLimit, "-s", serial, "install", "-r", apk);
         return result.TimedOut ? InstallProblem.NoAnswer : ParseInstall(result.Ok, result.Output);
+    }
+
+    /// <summary>
+    /// Hapus aplikasi dari HP, beserta semua profil layout di dalamnya. Hanya boleh dipanggil setelah pemakai
+    /// mengonfirmasinya. True kalau aplikasinya sudah tidak ada, dibaca dari HP dan bukan dari jawaban adb.
+    /// </summary>
+    public async Task<bool> Remove(string serial)
+    {
+        await Run.Read(_adb, RemoveLimit, "-s", serial, "uninstall", Package);
+        var now = await Describe(serial);
+        return now.Answered && now.App == null;
     }
 
     /// <summary>Hanya HP yang tercolok: emulator dan HP lewat WiFi punya bentuk nomor seri yang berbeda.</summary>
@@ -116,6 +135,9 @@ sealed class Phones
         if (Says("no devices", "not found", "device offline", "unauthorized", "closed")) return InstallProblem.CableLost;
         return InstallProblem.Unknown;
     }
+
+    /// <summary>Versi yang tidak terbaca dianggap bisa, supaya pemakai tetap disuruh mencoba mengekspor.</summary>
+    public static bool CanExport(Version installed) => installed == null || installed >= ExportSince;
 
     public static Version ParseVersion(string text) =>
         Version.TryParse(text ?? "", out var version) ? Places.Trim(version) : null;

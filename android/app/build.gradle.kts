@@ -1,5 +1,57 @@
+import java.security.KeyStore
+
 plugins {
     id("com.android.application")
+}
+
+/**
+ * Kunci tanda tangan APK rilis. Dibaca dari variabel lingkungan, lalu dari android/kunci-rilis.txt, yang diabaikan git.
+ * Isi berkasnya dipakai apa adanya, jadi garis miring terbalik di lokasi atau password tidak perlu digandakan.
+ */
+class ReleaseKey(notes: File) {
+    private val written = if (!notes.exists()) emptyMap() else notes.readLines()
+        .filter { '=' in it }
+        .associate { it.substringBefore('=').trim().removePrefix("\uFEFF") to it.substringAfter('=').trim() }
+
+    private fun read(variable: String, name: String) =
+        listOf(System.getenv(variable), written[name]).firstOrNull { !it.isNullOrEmpty() }
+
+    val file = read("MLC_KEYSTORE", "berkas")?.let(notes::resolveSibling)
+    val alias = read("MLC_KEY_ALIAS", "alias")
+    val password = read("MLC_KEYSTORE_PASSWORD", "password")
+
+    /** Yang membuat APK rilis belum bisa ditandatangani, atau null kalau kuncinya siap dipakai. */
+    val problem: String? by lazy {
+        val missing = listOfNotNull(
+            "berkas (MLC_KEYSTORE)".takeIf { file == null },
+            "alias (MLC_KEY_ALIAS)".takeIf { alias == null },
+            "password (MLC_KEYSTORE_PASSWORD)".takeIf { password == null },
+        )
+        when {
+            missing.isNotEmpty() -> "Yang belum diisi: ${missing.joinToString()}."
+            !file!!.isFile -> "Berkas kuncinya tidak ada: $file"
+            else -> try {
+                val keys = KeyStore.getInstance(file, password!!.toCharArray())
+                if (keys.isKeyEntry(alias)) null else "Tidak ada kunci bernama \"$alias\" di $file"
+            } catch (error: Exception) {
+                "Berkas kuncinya tidak bisa dibuka, biasanya karena passwordnya salah: ${error.message}"
+            }
+        }
+    }
+}
+
+val releaseKey = ReleaseKey(rootProject.file("kunci-rilis.txt"))
+
+// Diperiksa sebelum tugas pertama berjalan. Tes dan lint tidak membuat APK rilis, jadi tetap jalan tanpa kunci.
+gradle.taskGraph.whenReady {
+    val signing = listOf("packageRelease", "signReleaseBundle").any { hasTask("${project.path}:$it") }
+    val problem = if (signing) releaseKey.problem else null
+    if (problem != null) {
+        throw GradleException(
+            "APK rilis tidak dibuat, karena kunci tanda tangannya belum siap.\n$problem\n" +
+                "Isi android/kunci-rilis.txt atau variabel lingkungannya. Caranya di README, bagian \"Kunci tanda tangan\".",
+        )
+    }
 }
 
 android {
@@ -36,13 +88,22 @@ android {
         fatal += listOf("NewApi", "InlinedApi")
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = releaseKey.file
+            storePassword = releaseKey.password
+            keyAlias = releaseKey.alias
+            // Berkas kunci PKCS12, bawaan keytool, memakai satu password untuk berkas dan kuncinya.
+            keyPassword = releaseKey.password
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // APK ini dipasang sendiri, bukan lewat Play Store, jadi cukup memakai kunci debug PC ini.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

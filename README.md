@@ -38,7 +38,7 @@ Nama dan letak menunya berbeda di tiap merek. Yang paling cepat, ketik *build nu
 - **Oppo, Realme**: *Developer options* ada di Additional settings.
 - **Huawei, Honor**: kalau HP tidak terbaca, pilih *Transfer files* saat kabelnya dicolok, atau nyalakan juga *Allow ADB debugging in charge only mode* di Developer options.
 
-Kalau versi di HP sudah ketinggalan, tombol yang sama memperbaruinya. Susunan tombol tidak hilang.
+Kalau versi di HP sudah ketinggalan, tombol yang sama memperbaruinya. Susunan tombol tidak hilang, kecuali kalau halaman itu meminta aplikasi lama dihapus dulu. Ekspor profilnya sebelum menekan **Hapus aplikasi lama**.
 
 ## 3. Sambungkan HP
 
@@ -182,6 +182,7 @@ Buka **Periksa masalah** di jendela PC. Halaman itu memeriksa MuMu, HP, dan Wind
 | Gejala | Yang dicek |
 |---|---|
 | MuMu menolak sambungan | pastikan Pengaturan > Lainnya > *Debug ADB* memakai *Aktifkan koneksi lokal* |
+| PC meminta aplikasi lama di HP dihapus | versi barunya ditandatangani dengan kunci lain, dan Android tidak mengizinkannya menimpa yang lama. [Ekspor profilnya](#profil) dulu, baru hapus; setelah versi baru terpasang, impor lagi |
 | Pemasangan ditolak HP | lihat layar HP dan tekan *Install* kalau ditanya; di Xiaomi, Redmi, dan POCO nyalakan *Install via USB* di Developer options |
 | HP: "PC tidak menjawab" | ML Controller di PC belum dibuka, HP dan PC beda jaringan, VPN di HP menyala, atau Firewall |
 | HP: "Kode sesi tidak cocok" | ML Controller di PC sudah dibuka ulang; ketik kode yang baru, atau tekan **Kabel USB** kalau HP-nya tercolok |
@@ -257,6 +258,8 @@ cd android
 .\gradlew.bat assembleRelease
 ```
 
+APK rilis hanya bisa dibuat setelah [kunci tanda tangannya](#kunci-tanda-tangan) disiapkan. Untuk mencoba kodenya saja, pakai `assembleDebug`, yang memakai kunci debug PC ini dan tidak butuh persiapan.
+
 Pembuatannya gagal kalau ada kode yang memakai fungsi Android yang lebih baru dari Android 9 tanpa cadangan.
 
 Hasilnya `android\app\build\outputs\apk\release\app-release.apk`. Pasang dengan salah satu cara:
@@ -268,7 +271,31 @@ Hasilnya `android\app\build\outputs\apk\release\app-release.apk`. Pasang dengan 
   & "$env:ANDROID_HOME\platform-tools\adb.exe" -d install -r app\build\outputs\apk\release\app-release.apk
   ```
 
-APK ditandatangani dengan kunci debug PC ini (`%USERPROFILE%\.android\debug.keystore`). Kalau nanti dibangun di PC lain, hapus dulu aplikasi yang lama dari HP. Semua profil ikut terhapus, jadi ekspor dulu.
+### Kunci tanda tangan
+
+Android hanya mau memperbarui aplikasi dengan APK yang ditandatangani kunci yang sama. Kalau kuncinya hilang, semua pemakai harus menghapus aplikasinya dulu, jadi simpan cadangannya di luar PC ini.
+
+Buat kuncinya sekali saja. `keytool` akan menanyakan password, yang tidak terlihat selama diketik:
+
+```powershell
+& "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -keystore "$env:USERPROFILE\ml-controller-rilis.jks" -alias ml-controller -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=ML Controller"
+```
+
+Isi `-dname` terbaca oleh siapa pun yang punya APK-nya, jadi jangan menulis nama asli atau email di sana.
+
+Lalu buat berkas `android/kunci-rilis.txt`. Berkas itu diabaikan git. Isinya dipakai apa adanya, tanpa tanda kutip:
+
+```
+berkas=C:\Users\nama\ml-controller-rilis.jks
+alias=ml-controller
+password=...
+```
+
+Tiap baris bisa diganti variabel lingkungan: `MLC_KEYSTORE`, `MLC_KEY_ALIAS`, dan `MLC_KEYSTORE_PASSWORD`. Kalau dua-duanya ada, variabel lingkungan yang dipakai.
+
+Tanpa kunci yang lengkap, `assembleRelease` berhenti di awal dan menyebut apa yang kurang. Kunci debug tidak pernah dipakai sebagai gantinya. Tes dan `lintRelease` tetap bisa dijalankan.
+
+Sampai 1.9.0, APK rilis memakai kunci debug. Urutan berpindah ke kunci baru ada di [docs/ganti-kunci.md](docs/ganti-kunci.md).
 
 ### Aplikasi PC dan pemasangnya
 
@@ -287,6 +314,7 @@ Selama mengembangkan, cukup `dotnet run`: aplikasinya memakai folder `server` di
 ```
 docs/protokol.md    format pesan HP ↔ PC dan pesan sentuh scrcpy
 docs/jendela.md     format pesan jendela PC ↔ server
+docs/ganti-kunci.md urutan rilis saat kunci tanda tangan APK diganti
 desktop/            jendela Windows (WPF, .NET Framework 4.8): Core (server, MuMu, HP, Firewall, versi baru),
                     Pages, Controls, installer
 server/src          index (mulai dari terminal), window (mulai dari jendela), controller (bagian yang sama), emulator (sambungan MuMu), phone-server (WebSocket), video,

@@ -9,6 +9,8 @@
 # Rahasia
 *.jks
 *.keystore
+*.p12
+/android/kunci-rilis.txt
 .env*
 
 # Hasil build

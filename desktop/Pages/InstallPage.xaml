@@ -78,7 +78,8 @@
         </ScrollViewer>
 
         <DockPanel Grid.Row="1" Margin="0,8,0,0">
-            <Button x:Name="Action" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="16,0,0,0" Click="OnAction" />
+            <Button x:Name="Action" DockPanel.Dock="Right" Margin="16,0,0,0" Click="OnAction" />
+            <Button x:Name="Other" DockPanel.Dock="Right" Margin="16,0,0,0" Click="OnOther" />
             <TextBlock x:Name="Footer" Style="{StaticResource Note}" VerticalAlignment="Center" />
         </DockPanel>
     </Grid>
