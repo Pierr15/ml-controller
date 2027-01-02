@@ -168,6 +168,7 @@ sealed class Session
             ["videoFps"] = Preferences.VideoFps,
             ["videoLog"] = Preferences.DelayLog,
             ["catatan"] = Places.DelayLog,
+            ["catatanSambungan"] = Places.LinkLog,
         }, server =>
         {
             server.Reported += report => _dispatcher.BeginInvoke(new Action(() =>

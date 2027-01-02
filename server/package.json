@@ -1,6 +1,6 @@
 {
   "name": "ml-controller-server",
-  "version": "1.8.0",
+  "version": "1.9.1",
   "description": "Penerus sentuhan HP ke Mobile Legends di MuMu lewat scrcpy-server",
   "private": true,
   "type": "module",

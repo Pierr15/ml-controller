@@ -24,13 +24,25 @@ export class Adb {
     return this.#starting;
   }
 
-  #spawnDaemon() {
+  /** Matikan daemon adb, lalu hidupkan lagi. Semua yang memakainya terputus, termasuk MuMu dan program lain di PC. */
+  async restartServer() {
+    await this.#starting?.catch(() => {});
+    this.#starting ??= this.#spawnDaemon('kill-server')
+      .catch(() => {}) // daemon yang sudah mati tidak perlu dimatikan
+      .then(() => this.#spawnDaemon())
+      .finally(() => {
+        this.#starting = null;
+      });
+    return this.#starting;
+  }
+
+  #spawnDaemon(command = 'start-server') {
     return new Promise((resolve, reject) => {
-      const child = spawn(this.exe, ['start-server'], { stdio: 'ignore', windowsHide: true, timeout: 15_000 });
+      const child = spawn(this.exe, [command], { stdio: 'ignore', windowsHide: true, timeout: 15_000 });
       child.once('error', reject);
       child.once('exit', (code) => {
         if (code === 0) resolve();
-        else reject(new Error(`adb start-server gagal (kode ${code})`));
+        else reject(new Error(`adb ${command} gagal (kode ${code})`));
       });
     });
   }

@@ -38,6 +38,7 @@
     <string name="status_delay_description">Delay HP ke PC %1$d milidetik</string>
     <string name="status_connecting">Menyambungkan</string>
     <string name="status_reconnecting">Menyambung ulang</string>
+    <string name="status_reconnect_hint_cable">Sambungan kabel terputus. Kalau belum kembali dalam 15 detik, cek ML Controller di PC, lalu cabut dan colok lagi kabelnya.</string>
     <string name="status_reconnect_hint">Cek kabel atau WiFi. Kalau alamat PC berubah, putuskan lalu sambungkan lagi.</string>
     <string name="status_offline">Belum tersambung</string>
     <string name="status_mumu_waiting">MuMu belum siap</string>

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { shutdown } from '../src/lifecycle.js';
 import { pairingUrl, sortAddresses } from '../src/network.js';
 import { renderPairing } from '../src/terminal.js';
-import { UsbDebugging, parseDevices } from '../src/usb-debugging.js';
+import { UsbDebugging, parseAdbInterfaces, parseDevices } from '../src/usb-debugging.js';
 
 const HEADER = 'List of devices attached\r\n';
 const phone = (state = 'device') => `HPTIRUAN\t${state}\r\n`;
@@ -26,9 +27,16 @@ class CableAdb {
     if (this.broken) throw new Error('device offline');
     return '';
   }
+
+  restarts = 0;
+  async restartServer() {
+    this.restarts += 1;
+    this.onRestart?.();
+  }
 }
 
-const bridge = (adb) => new UsbDebugging({ adb, port: 8765 });
+// Windows tiruan tanpa HP; pnputil sungguhan akan membaca HP yang sedang tercolok di PC ini.
+const bridge = (adb, options) => new UsbDebugging({ adb, port: 8765, countPlugged: async () => 0, ...options });
 const REVERSE = '-s HPTIRUAN reverse tcp:8765 tcp:8765';
 
 test('keluaran adb devices dibaca, termasuk HP yang belum diizinkan', () => {
@@ -130,4 +138,115 @@ test('USB debugging tampil setelah tethering dan sebelum WiFi, di terminal dan d
   assert.match(text, /tekan Kabel USB di HP/);
   const wifi = renderPairing({ url, addresses: addresses.slice(2), port: 8765, code: '7305' });
   assert.doesNotMatch(wifi, /Kabel USB/);
+});
+
+/** HP yang sudah pernah dijembatani, lalu hilang dari adb; [plugged] adalah jumlah HP menurut Windows. */
+async function lostPhone({ plugged = 1, devices = '', ...options } = {}) {
+  const adb = new CableAdb();
+  const windows = { plugged };
+  adb.devices = phone();
+  const cable = bridge(adb, { countPlugged: async () => windows.plugged, lostMs: 0, restartWaitsMs: [0, 0], ...options });
+  const events = [];
+  for (const name of ['lost', 'restarted']) cable.on(name, () => events.push(name));
+  await cable.addresses();
+  assert.equal(adb.restarts, 0, 'HP yang terlihat adb tidak diutak-atik');
+  adb.devices = devices;
+  return { adb, cable, windows, events };
+}
+
+test('HP yang masih tercolok tapi hilang dari adb dipulihkan tanpa dicolok ulang', async () => {
+  const { adb, cable, events } = await lostPhone();
+  adb.onRestart = () => {
+    adb.devices = phone();
+  };
+  assert.deepEqual(await cable.addresses(), []);
+  assert.equal(adb.restarts, 1);
+  assert.deepEqual(events, ['lost', 'restarted']);
+  assert.equal((await cable.addresses()).length, 1);
+  assert.equal(adb.calls.at(-1), REVERSE, 'adb yang baru belum punya jembatan');
+  assert.equal(adb.restarts, 1);
+});
+
+test('HP yang menetap offline juga dipulihkan', async () => {
+  const { adb, cable } = await lostPhone({ devices: phone('offline') });
+  await cable.addresses();
+  assert.equal(adb.restarts, 1);
+});
+
+test('adb dibiarkan selama masih ada HP lain yang siap, karena bisa sedang dipasangi aplikasi', async () => {
+  const { adb, cable } = await lostPhone({ plugged: 2, devices: phone() });
+  await cable.addresses();
+  await cable.addresses();
+  assert.equal(adb.restarts, 0);
+});
+
+test('adb tidak dijalankan ulang kalau kabelnya dicabut, izinnya ditunggu, atau HP lain tersambung', async () => {
+  for (const options of [{ plugged: 0 }, { devices: phone('unauthorized') }, { mayRestart: () => false }]) {
+    const { adb, cable, events } = await lostPhone(options);
+    await cable.addresses();
+    await cable.addresses();
+    assert.equal(adb.restarts, 0, JSON.stringify(options));
+    assert.deepEqual(events, []);
+  }
+});
+
+test('adb tidak dijalankan ulang untuk HP yang belum pernah dijembatani', async () => {
+  const adb = new CableAdb();
+  const cable = bridge(adb, { countPlugged: async () => 1, lostMs: 0 });
+  await cable.addresses();
+  await cable.addresses();
+  assert.equal(adb.restarts, 0);
+});
+
+test('HP yang baru tercolok diberi waktu sampai dikenali adb', async () => {
+  const { adb, cable } = await lostPhone({ lostMs: 60 });
+  await cable.addresses();
+  assert.equal(adb.restarts, 0, 'baru saja hilang');
+  adb.devices = phone();
+  await cable.addresses();
+  await sleep(80);
+  adb.devices = '';
+  await cable.addresses();
+  assert.equal(adb.restarts, 0, 'hitungannya mulai lagi setelah HP sempat terlihat');
+  await sleep(80);
+  await cable.addresses();
+  assert.equal(adb.restarts, 1);
+});
+
+test('hilang yang teramati sebelum jeda panjang tanpa pemeriksaan tidak ikut dihitung', async () => {
+  const { adb, cable } = await lostPhone({ lostMs: 50, unwatchedMs: 100 });
+  await cable.addresses();
+  await sleep(150);
+  await cable.addresses();
+  assert.equal(adb.restarts, 0);
+  await sleep(60);
+  await cable.addresses();
+  assert.equal(adb.restarts, 1);
+});
+
+test('HP yang tetap tidak terlihat tidak membuat adb dijalankan ulang terus, sampai dicolok lagi', async () => {
+  const { adb, cable, windows } = await lostPhone();
+  for (let i = 0; i < 10; i++) await cable.addresses();
+  assert.equal(adb.restarts, 3);
+  windows.plugged = 0;
+  await cable.addresses();
+  windows.plugged = 1;
+  await cable.addresses();
+  assert.equal(adb.restarts, 4);
+
+  const slow = await lostPhone({ restartWaitsMs: [60_000] });
+  for (let i = 0; i < 5; i++) await slow.cable.addresses();
+  assert.equal(slow.adb.restarts, 1, 'yang kedua menunggu gilirannya');
+});
+
+test('HP yang masih tercolok dihitung dari keluaran pnputil dalam bahasa apa pun', () => {
+  const guid = '{f72fe0d4-cbcb-407d-8814-9ed673d0dd6b}';
+  const output = [
+    'Microsoft PnP Utility', '',
+    `Interface Path:         \\\\?\\USB#VID_22D9&PID_2769#HPTIRUAN#${guid}`,
+    'Interface Description:  CPH2579', `Interface Class GUID:   ${guid}`, 'Interface Status:       Enabled', '',
+    `Jalur Antarmuka:        \\\\?\\usb#vid_04e8&pid_6860&adb#7&91e837e&4&0003#${guid.toUpperCase()}`, '',
+  ].join('\r\n');
+  assert.equal(parseAdbInterfaces(output), 2);
+  assert.equal(parseAdbInterfaces('Microsoft PnP Utility\r\n\r\nNo interfaces were found on the system.\r\n'), 0);
 });

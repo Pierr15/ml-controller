@@ -35,6 +35,9 @@ static class Places
 
     public static string DelayLog => Path.Combine(Data, "catatan-delay.txt");
 
+    /// <summary>Kapan HP putus dan pulih, ditulis server.</summary>
+    public static string LinkLog => Path.Combine(Data, "catatan-sambungan.txt");
+
     public static string ErrorLog => Path.Combine(Data, "catatan-galat.txt");
 
     public static string Downloads => Path.Combine(

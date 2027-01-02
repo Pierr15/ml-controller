@@ -200,6 +200,7 @@ Buka **Periksa masalah** di jendela PC. Halaman itu memeriksa MuMu, HP, dan Wind
 | Video tersendat di WiFi | pakai kabel; gambar yang terlambat sengaja dibuang supaya videonya tidak makin tertinggal |
 | Semua sentuhan ditolak setelah ML Controller ditutup paksa (Task Manager, PC mati) saat jari menempel | mulai ulang MuMu; tutup lewat **Keluar** supaya ini tidak terjadi |
 | Tombol berhenti merespons setelah gestur sistem | angkat semua jari, lalu tekan lagi |
+| HP sering menyambung ulang lewat kabel | jalur USB-nya berkedip walaupun kabelnya terlihat aman. Coba kabel data lain, lalu port USB lain di PC. Jam putusnya tercatat di `%APPDATA%\ML Controller\catatan-sambungan.txt` |
 | Delay naik turun di WiFi | pakai kabel, atau pastikan HP memakai WiFi 5 GHz |
 | Kartu "Kabel belum siap" tidak berubah setelah HP dicolok | HP belum mengizinkan PC ini (lihat layar HP), kabelnya hanya untuk mengisi daya, atau HP sudah tersambung lewat jalur lain; alamat baru hanya dicari selama belum ada HP yang tersambung |
 
@@ -295,7 +296,7 @@ Tiap baris bisa diganti variabel lingkungan: `MLC_KEYSTORE`, `MLC_KEY_ALIAS`, da
 
 Tanpa kunci yang lengkap, `assembleRelease` berhenti di awal dan menyebut apa yang kurang. Kunci debug tidak pernah dipakai sebagai gantinya. Tes dan `lintRelease` tetap bisa dijalankan.
 
-Sampai 1.9.0, APK rilis memakai kunci debug. Urutan berpindah ke kunci baru ada di [docs/ganti-kunci.md](docs/ganti-kunci.md).
+Sampai 1.9.1, APK rilis memakai kunci debug. Urutan berpindah ke kunci baru ada di [docs/ganti-kunci.md](docs/ganti-kunci.md).
 
 ### Aplikasi PC dan pemasangnya
 

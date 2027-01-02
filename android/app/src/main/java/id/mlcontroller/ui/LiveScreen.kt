@@ -5,7 +5,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.Surface
 import android.view.SurfaceHolder
-import android.view.Window
 import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -24,7 +23,6 @@ import kotlin.math.roundToInt
 internal class LiveScreen(
     private val ui: ActivityControllerBinding,
     private val link: PcLink,
-    private val window: Window,
     private val onChanged: () -> Unit,
 ) : SurfaceHolder.Callback {
     enum class State { OFF, STARTING, PLAYING, FAILED }
@@ -35,6 +33,9 @@ internal class LiveScreen(
     /** Alasan dari server saat [State.FAILED], kalau ada. */
     var problem: String? = null
         private set
+
+    /** HP sedang kewalahan menampilkan gambar ML. */
+    val strained get() = session?.strained == true
 
     private val main = Handler(Looper.getMainLooper())
     private val restart = Runnable { startIfReady() }
@@ -111,24 +112,7 @@ internal class LiveScreen(
         if (state == next) return
         state = next
         if (next != State.FAILED) problem = null
-        useFastestScreen(next == State.STARTING || next == State.PLAYING)
         onChanged()
-    }
-
-    /**
-     * Makin cepat layarnya, makin sebentar gambar menunggu giliran: rata-rata 6 ms di 90 Hz, 8 ms di 60 Hz. Di
-     * Oppo A38 sesudah itu masih ada 26 ms tetap dari sistem, yang tidak bisa diubah aplikasi. Hanya selama ada
-     * video, karena lebih boros baterai.
-     */
-    private fun useFastestScreen(on: Boolean) {
-        val display = ui.root.display ?: return
-        val now = display.mode
-        val fastest = display.supportedModes
-            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
-            .maxByOrNull { it.refreshRate }
-        window.attributes = window.attributes.apply {
-            preferredDisplayModeId = if (on && fastest != null) fastest.modeId else 0
-        }
     }
 
     private fun onPlaying() {
@@ -179,6 +163,8 @@ internal class LiveScreen(
             },
         )
         private var feed: VideoFeed? = null
+
+        val strained get() = decoder.strained
 
         fun open() {
             feed = link.openVideo(this)

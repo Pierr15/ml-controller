@@ -20,6 +20,7 @@ import id.mlcontroller.databinding.ActivityControllerBinding
 import id.mlcontroller.link.LinkState
 import id.mlcontroller.link.PcLink
 import id.mlcontroller.link.Refusal
+import id.mlcontroller.link.ServerAddress
 import id.mlcontroller.pad.BackgroundKind
 import id.mlcontroller.pad.DefaultLayout
 import id.mlcontroller.pad.PadBackground
@@ -120,7 +121,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
 
         editMode = EditMode(this, ui, app)
         screenMode = ScreenMode(this, ui, app)
-        live = LiveScreen(ui, link, window, ::onLiveChanged)
+        live = LiveScreen(ui, link, ::onLiveChanged)
         bar = ControlBar(
             ui, BarPlacement(this),
             onScreen = { useScreenMode(true) }, onProfiles = ::openProfiles, onEdit = { startEditing() },
@@ -134,6 +135,8 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
             true
         }
         ui.pad.listener = this
+        ui.pad.grips = ui.grips
+        ui.pad.yields = { live.strained }
         ui.pad.onSized = { width, height -> ui.pad.post { onPadSized(width, height) } }
         ui.buttons.setOnClickListener { useScreenMode(false) }
         onBackPressedDispatcher.addCallback(this) {
@@ -150,6 +153,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
 
     override fun onStart() {
         super.onStart()
+        window.useFastestScreen()
         link.listener = this
         if (!editOnly) link.resume(SavedAddress(this).load())
         wifiLock?.acquire()
@@ -415,7 +419,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
             is LinkState.Connecting -> showStatus(
                 if (state.problem == null) R.string.status_connecting else R.string.status_reconnecting,
                 R.color.danger,
-                if (state.attempt > HINT_AFTER_ATTEMPTS) getString(R.string.status_reconnect_hint) else null,
+                if (state.slow) getString(reconnectHint()) else null,
             )
             is LinkState.Refused -> {
                 if (state.reason == Refusal.WRONG_CODE) SavedAddress(this).forgetCode()
@@ -442,6 +446,11 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         delayMs = ms
         val state = link.state
         if (state is LinkState.Connected && state.emulator.ready) showDelay()
+    }
+
+    private fun reconnectHint(): Int {
+        val onlyCable = link.target?.hosts?.all { it == ServerAddress.CABLE_HOST } == true
+        return if (onlyCable) R.string.status_reconnect_hint_cable else R.string.status_reconnect_hint
     }
 
     private fun showDelay() {
@@ -489,6 +498,5 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         private const val DEFAULT_ASPECT = 16f / 9f
         private const val EDIT_DIM = 0.5f
         private const val SLOW_MS = 60
-        private const val HINT_AFTER_ATTEMPTS = 4
     }
 }

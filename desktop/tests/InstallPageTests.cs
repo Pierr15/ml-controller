@@ -251,7 +251,7 @@ public class InstallPageTests
     });
 
     [Theory]
-    [InlineData("1.9.0")]
+    [InlineData("1.9.1")]
     [InlineData("1.10.0")]
     [InlineData(null)]
     public void HP_yang_bisa_mengekspor_disuruh_mengekspor_dulu(string installed)
@@ -268,6 +268,6 @@ public class InstallPageTests
         await Refused(bench);
         Assert.Contains("versi 1.0.0 di HP belum bisa mengekspor", bench.Steps);
         Assert.Equal((Visibility.Visible, $"Unduh {Phones.ExportSince}"), (bench.Page.Other.Visibility, bench.Page.Other.Content));
-        Assert.Equal("https://github.com/Pierr15/ml-controller/releases/tag/v1.9.0", Updates.PageOf(Phones.ExportSince));
+        Assert.Equal("https://github.com/Pierr15/ml-controller/releases/tag/v1.9.1", Updates.PageOf(Phones.ExportSince));
     });
 }

@@ -89,7 +89,7 @@ class PcLink(private val phone: PhoneIdentity) {
     fun connect(address: ServerAddress) {
         target = address
         val current = nextEpoch()
-        show(LinkState.Connecting(attempt = 1, problem = null))
+        show(LinkState.Connecting(problem = null))
         worker.post {
             session = current
             begin(address)
@@ -103,7 +103,7 @@ class PcLink(private val phone: PhoneIdentity) {
     fun connectByCable(address: ServerAddress) {
         target = null
         val current = nextEpoch()
-        show(LinkState.Connecting(attempt = 1, problem = null))
+        show(LinkState.Connecting(problem = null))
         worker.post {
             session = current
             round++
@@ -120,7 +120,7 @@ class PcLink(private val phone: PhoneIdentity) {
                 when (answer) {
                     is CableAnswer.Code -> connect(address.copy(code = answer.code))
                     CableAnswer.Unknown -> show(LinkState.Refused(Refusal.CODE_NOT_GIVEN))
-                    CableAnswer.Silent -> show(LinkState.Connecting(attempt = 2, problem = Problem.UNREACHABLE))
+                    CableAnswer.Silent -> show(LinkState.Connecting(Problem.UNREACHABLE))
                 }
             }
         }
@@ -216,7 +216,7 @@ class PcLink(private val phone: PhoneIdentity) {
 
     private var session = 0
     private var address: ServerAddress? = null
-    private var attempt = 0
+    private var pace = RetryPace(hosts = emptyList(), now = 0)
     private var problem: Problem? = null
     private var video = false
     private var keyboard = false
@@ -245,7 +245,7 @@ class PcLink(private val phone: PhoneIdentity) {
 
     private fun begin(address: ServerAddress) {
         this.address = address
-        attempt = 0
+        pace = RetryPace(address.hosts, SystemClock.elapsedRealtime())
         problem = null
         startRound()
     }
@@ -254,8 +254,7 @@ class PcLink(private val phone: PhoneIdentity) {
         val address = address ?: return
         closeSocket(polite = false)
         val current = ++round
-        attempt++
-        publish(LinkState.Connecting(attempt, problem))
+        publishConnecting()
         HostSearch(address.hosts, address.port, probes, worker) { host ->
             when {
                 current != round -> Unit
@@ -297,12 +296,14 @@ class PcLink(private val phone: PhoneIdentity) {
                         401 -> refuse(Refusal.WRONG_CODE)
                         426 -> refuse(Refusal.WRONG_VERSION)
                         429 -> refuse(Refusal.TOO_MANY_TRIES, until = lastHeard + waitSeconds * 1000)
-                        else -> retryLater(if (live != null) Problem.LOST else Problem.UNREACHABLE)
+                        else -> retryLater(if (live != null) Problem.LOST else Problem.UNREACHABLE, reached = true)
                     }
                 }
             }
         })
-        worker.postDelayed({ if (current == round && live == null) retryLater(Problem.UNREACHABLE) }, GREETING_MS)
+        worker.postDelayed(
+            { if (current == round && live == null) retryLater(Problem.UNREACHABLE, reached = true) }, GREETING_MS,
+        )
     }
 
     private fun onText(webSocket: WebSocket, text: String) {
@@ -314,7 +315,6 @@ class PcLink(private val phone: PhoneIdentity) {
                     video = message.optBoolean("video")
                     keyboard = message.optBoolean("keyboard")
                     live = webSocket
-                    attempt = 0
                     problem = null
                     delays.clear()
                     publish(LinkState.Connected(emulator, video, keyboard))
@@ -343,15 +343,20 @@ class PcLink(private val phone: PhoneIdentity) {
         message = json.optString("pesan"),
     )
 
-    private fun retryLater(problem: Problem) {
+    /** [reached] kalau alamatnya sempat terbuka; lihat [RetryPace.nextWait]. */
+    private fun retryLater(problem: Problem, reached: Boolean = false) {
         this.problem = problem
         val current = ++round
+        val now = SystemClock.elapsedRealtime()
+        if (live != null) pace.onLost(now)
         // Kabar putus lebih dulu, supaya screenshot yang gagal karenanya tidak dilaporkan sebagai masalah sendiri.
-        publish(LinkState.Connecting(attempt + 1, problem))
+        publishConnecting()
         closeSocket(polite = false)
-        val wait = RETRY_MS[attempt.coerceAtMost(RETRY_MS.lastIndex)]
-        worker.postDelayed({ if (current == round) startRound() }, wait)
+        worker.postDelayed({ if (current == round) startRound() }, pace.nextWait(now, reached))
     }
+
+    private fun publishConnecting() =
+        publish(LinkState.Connecting(problem, slow = pace.isSlow(SystemClock.elapsedRealtime())))
 
     private fun refuse(reason: Refusal, until: Long = 0) {
         round++
@@ -418,6 +423,5 @@ class PcLink(private val phone: PhoneIdentity) {
         const val SLOW_TRIP_NANOS = 50_000_000L
         const val DELAY_SAMPLES = 5
         const val DEFAULT_WAIT_SECONDS = 30L
-        val RETRY_MS = longArrayOf(200, 500, 1000, 2000)
     }
 }

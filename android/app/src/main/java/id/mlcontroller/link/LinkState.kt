@@ -4,8 +4,8 @@ sealed interface LinkState {
     /** Tidak tersambung dan tidak sedang mencoba. */
     data object Off : LinkState
 
-    /** [attempt] mulai dari 1; [problem] berisi penyebab percobaan sebelumnya gagal. */
-    data class Connecting(val attempt: Int, val problem: Problem?) : LinkState
+    /** [problem] berisi penyebab percobaan sebelumnya gagal; [slow] kalau sudah lama belum juga berhasil. */
+    data class Connecting(val problem: Problem?, val slow: Boolean = false) : LinkState
 
     /**
      * [video] false kalau server di PC masih versi lama yang hanya bisa mengirim gambar diam, [keyboard] false kalau

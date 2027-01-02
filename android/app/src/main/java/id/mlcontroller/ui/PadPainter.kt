@@ -42,6 +42,20 @@ internal class PadPainter(context: Context) {
 
     fun dp(value: Float) = value * density
 
+    /** Jari-jari tanda sentuhan di luar tombol. */
+    val touchReach = dp(28f)
+
+    /**
+     * Sejauh ini dari pusat tombol yang ditekan masih ada yang digambar: busur arahnya, atau labelnya kalau tombolnya
+     * lebih kecil dari tulisannya.
+     */
+    fun pressedReach(control: PadControl, radius: Float): Float {
+        val joystick = control.kind == ControlKind.JOYSTICK
+        val holder = if (joystick) radius * KNOB_SHARE else radius
+        val label = radius - holder + labelWidth(control.label, holder) / 2
+        return max(radius + dp(ARC_GAP_DP + ARC_WIDTH_DP), label)
+    }
+
     /** [push] null berarti tombol tidak sedang ditekan. */
     fun draw(canvas: Canvas, control: PadControl, cx: Float, cy: Float, radius: Float, push: Push?) {
         if (control.kind == ControlKind.JOYSTICK) {
@@ -79,10 +93,10 @@ internal class PadPainter(context: Context) {
 
     /** Busur di luar tepi yang menunjuk ke arah dorongan; tetap terlihat walau tombol tertutup ibu jari. */
     private fun drawDirection(canvas: Canvas, cx: Float, cy: Float, radius: Float, push: Push) {
-        val r = radius + dp(6f)
+        val r = radius + dp(ARC_GAP_DP)
         val angle = atan2(push.y, push.x) * 180f / PI.toFloat()
         line.color = accent
-        line.strokeWidth = dp(4f)
+        line.strokeWidth = dp(ARC_WIDTH_DP)
         canvas.drawArc(cx - r, cy - r, cx + r, cy + r, angle - ARC_SWEEP / 2, ARC_SWEEP, false, line)
     }
 
@@ -109,7 +123,7 @@ internal class PadPainter(context: Context) {
     }
 
     /** Tanda sentuhan di luar tombol. Cukup besar supaya tepinya terlihat di sekeliling jari. */
-    fun drawTouch(canvas: Canvas, x: Float, y: Float) = rim(canvas, x, y, dp(28f), accent, 235)
+    fun drawTouch(canvas: Canvas, x: Float, y: Float) = rim(canvas, x, y, touchReach, accent, 235)
 
     private fun circle(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int, alpha: Int) {
         fill.color = color
@@ -150,16 +164,24 @@ internal class PadPainter(context: Context) {
     private fun label(canvas: Canvas, label: String, cx: Float, cy: Float, radius: Float, color: Int) {
         if (label.isEmpty()) return
         text.color = color
+        labelWidth(label, radius)
+        canvas.drawText(label, cx, cy - (text.ascent() + text.descent()) / 2, text)
+    }
+
+    /** Lebar label setelah ukuran hurufnya disesuaikan; [text] langsung memakai ukuran itu. */
+    private fun labelWidth(label: String, radius: Float): Float {
         // Ukuran ditentukan jari-jari, bukan panjang label, supaya tombol yang sama besar terlihat seragam.
         val size = min(radius * 0.64f, dp(20f))
         text.textSize = size
         val overflow = text.measureText(label) / (radius * 1.8f)
         if (overflow > 1f) text.textSize = max(size / overflow, dp(9.5f))
-        canvas.drawText(label, cx, cy - (text.ascent() + text.descent()) / 2, text)
+        return text.measureText(label)
     }
 
     private companion object {
         const val KNOB_SHARE = 0.42f
         const val ARC_SWEEP = 48f
+        const val ARC_GAP_DP = 6f
+        const val ARC_WIDTH_DP = 4f
     }
 }

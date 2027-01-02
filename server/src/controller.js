@@ -9,12 +9,15 @@ import { KeyboardWatch } from './keyboard.js';
 import { keepVideoReady, shutdown, watchKeyboard, watchScreenSize } from './lifecycle.js';
 import { listAddresses, readAdapterDescriptions, sortAddresses } from './network.js';
 import { PhoneServer } from './phone-server.js';
+import { isLoopback } from './session.js';
 import { SCRCPY_SHA256, SCRCPY_VERSION } from './scrcpy-protocol.js';
 import { UsbDebugging } from './usb-debugging.js';
 import { VideoStandby, VideoStream, launchVideo } from './video.js';
 
 const SCRCPY_FILE = fileURLToPath(new URL(`../vendor/scrcpy-server-v${SCRCPY_VERSION}`, import.meta.url));
 const ADDRESS_POLL_MS = 3000;
+const HURRIED_POLL_MS = 300;
+const HURRIED_FOR_MS = 30_000;
 const STOP_LIMIT_MS = 2000;
 
 /**
@@ -28,18 +31,20 @@ export async function openController({ adb, code, settings }) {
   checkScrcpyFile();
   const emulator = new Emulator({ adb, serverFile: SCRCPY_FILE });
   const standby = new VideoStandby(() => launchVideo({ adb, size: settings.videoSize, fps: settings.videoFps }));
-  const cable = new UsbDebugging({ adb, port: settings.port });
+  const cable = new UsbDebugging({ adb, port: settings.port, mayRestart: () => !phones.connected });
   const keyboard = new KeyboardWatch({ adb });
   const phones = new PhoneServer({
     code, emulator, keyboard, createVideo: () => new VideoStream(() => standby.take()), cableReady: () => cable.ready,
   });
   await phones.listen(settings.port);
   watchKeyboard({ phones, emulator, keyboard });
+  cable.on('restarted', () => emulator.hurry());
 
   let stopping = false;
   return {
     emulator,
     phones,
+    cable,
     renewVideo: keepVideoReady({ phones, emulator, standby }),
 
     /** [onAddresses] dipanggil di awal dan setiap kali alamat PC berubah. */
@@ -111,12 +116,21 @@ async function watchAddresses({ phones, cable }, onChange) {
 
   // Adaptor yang baru dicolok bisa gagal dibaca sesaat; dicoba lagi pada giliran berikutnya.
   let busy = false;
+  let timer = null;
+  let hurriedUntil = 0;
   const poll = async () => {
     if (busy) return;
     busy = true;
+    clearTimeout(timer);
     await check().catch(() => {});
     busy = false;
+    timer = setTimeout(poll, performance.now() < hurriedUntil ? HURRIED_POLL_MS : ADDRESS_POLL_MS);
   };
+  // Jalur USB yang berkedip menghapus jembatannya, padahal kabelnya biasanya kembali dalam satu detik.
+  phones.on('disconnected', (ip, clean) => {
+    if (clean || !isLoopback(ip)) return;
+    hurriedUntil = performance.now() + HURRIED_FOR_MS;
+    poll();
+  });
   await poll();
-  setInterval(poll, ADDRESS_POLL_MS);
 }

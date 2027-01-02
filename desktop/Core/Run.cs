@@ -43,8 +43,9 @@ static class Run
             process.BeginErrorReadLine();
             if (process.WaitForExit((int)limit.TotalMilliseconds))
             {
-                process.WaitForExit(); // tunggu sisa keluarannya
                 result.Code = process.ExitCode;
+                // Tunggu sisa keluarannya. Dibatasi, karena daemon adb yang ikut dihidupkan bisa masih memegang pipanya.
+                Task.Run(() => process.WaitForExit()).Wait(TimeSpan.FromSeconds(1));
             }
             else
             {
