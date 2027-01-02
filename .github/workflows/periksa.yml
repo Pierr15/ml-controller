@@ -1,0 +1,79 @@
+name: Periksa
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Hanya membaca kode dan menjalankan tes. Tidak ada rahasia yang dipakai, dan tidak ada yang dirilis dari sini.
+permissions:
+  contents: read
+
+# Push baru ke pull request yang sama menggantikan pemeriksaan yang masih berjalan. Di main semuanya diselesaikan.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  versi:
+    name: Versi sama
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node desktop/versi.mjs
+
+  server:
+    name: Server
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
+  desktop:
+    name: Jendela PC
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Tanpa global.json, dotnet memilih SDK terbaru yang sudah ada di komputer GitHub, bukan SDK 9.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: desktop/global.json
+      # Satu tesnya menjalankan server sungguhan.
+      - run: npm ci
+        working-directory: server
+      - run: dotnet test tests
+        working-directory: desktop
+
+  android:
+    name: Aplikasi HP
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - name: Siapkan Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0"
+      # Tes yang butuh screenshot di lokal/ dilewati, karena gambarnya tidak ada di repo. Keduanya tidak butuh kunci rilis.
+      - run: ./gradlew testDebugUnitTest lintRelease --console=plain

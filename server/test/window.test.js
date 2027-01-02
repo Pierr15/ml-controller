@@ -6,6 +6,7 @@ import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 
@@ -116,7 +117,10 @@ test('putus yang tidak disengaja dicatat ke berkas yang diminta jendela', async 
     phone.terminate();
     await window.next((r) => r.tersambung === false);
   }
-  const lines = readFileSync(file, 'utf8').trim().split('\n').map((line) => line.slice(21));
+  const read = () => readFileSync(file, 'utf8').trim().split('\n').map((line) => line.slice(21));
+  // Server melapor ke jendela dulu, baru menulis catatannya.
+  for (let i = 0; i < 100 && read().length < 3; i++) await sleep(20);
+  const lines = read();
   assert.equal(lines.length, 3);
   assert.equal(lines[0], 'HP terputus dari kabel');
   assert.match(lines[1], /^HP tersambung lagi lewat kabel setelah \d+,\d detik$/);

@@ -10,26 +10,14 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'n
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readVersion } from './versi.mjs';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(HERE);
 const OUT = path.join(HERE, 'dist');
 const APP = path.join(OUT, 'isi');
 
 const read = (...parts) => readFileSync(path.join(ROOT, ...parts), 'utf8');
-
-/** Jendela, server, dan aplikasi HP dirilis bersama, jadi versinya harus sama. */
-function readVersion() {
-  const versions = {
-    'desktop/MlController.csproj': read('desktop', 'MlController.csproj').match(/<Version>(.+?)<\/Version>/)?.[1],
-    'server/package.json': JSON.parse(read('server', 'package.json')).version,
-    'android/app/build.gradle.kts': read('android', 'app', 'build.gradle.kts').match(/versionName = "(.+?)"/)?.[1],
-  };
-  const [version] = Object.values(versions);
-  if (new Set(Object.values(versions)).size !== 1) {
-    throw new Error(`Versinya belum sama:\n${Object.entries(versions).map(([file, v]) => `  ${file}: ${v}`).join('\n')}`);
-  }
-  return version;
-}
 
 /** Nama versi yang benar-benar tertulis di APK, dari berkas keterangan buatan Gradle. */
 function findApk(version) {
