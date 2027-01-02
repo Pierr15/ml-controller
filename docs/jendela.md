@@ -7,12 +7,12 @@ Kalau stdin tertutup, artinya jendelanya sudah tidak ada. Server memberi tahu HP
 ## Perintah
 
 ```json
-{"tipe":"mulai","kode":"0427","adb":"127.0.0.1:16384","adbExe":"","port":8765,"videoSize":960,"videoFps":60,"videoLog":false,"catatan":"C:\\...\\catatan-delay.txt"}
+{"tipe":"mulai","kode":"0427","adb":"127.0.0.1:16384","adbExe":"","port":8765,"videoSize":960,"videoFps":60,"videoLog":false,"catatan":"C:\\...\\catatan-delay.txt","catatanSambungan":"C:\\...\\catatan-sambungan.txt"}
 {"tipe":"atur","videoSize":1280,"videoFps":30,"videoLog":true,"adb":"127.0.0.1:16416"}
 {"tipe":"berhenti"}
 ```
 
-`mulai` harus yang pertama dan hanya berlaku sekali. Perintah yang datang sebelum server siap ditahan dulu, lalu dijalankan sesudah `jalan`. Semua isinya boleh dikosongkan; bawaannya sama dengan `server/config.json`. `kode` diisi saat server dijalankan lagi, supaya HP yang tadi tersambung bisa menyambung sendiri. `catatan` adalah berkas tempat keterlambatan gambar ditulis selama `videoLog` bernilai `true`.
+`mulai` harus yang pertama dan hanya berlaku sekali. Perintah yang datang sebelum server siap ditahan dulu, lalu dijalankan sesudah `jalan`. Semua isinya boleh dikosongkan; bawaannya sama dengan `server/config.json`. `kode` diisi saat server dijalankan lagi, supaya HP yang tadi tersambung bisa menyambung sendiri. `catatan` adalah berkas tempat keterlambatan gambar ditulis selama `videoLog` bernilai `true`. `catatanSambungan` selalu ditulis: jam setiap kali HP terputus tanpa disengaja, berapa lama sampai tersambung lagi, dan kapan adb dijalankan ulang.
 
 `atur` cukup berisi yang berubah, dan HP tidak terputus. Ukuran dan fps berlaku saat videonya dibuka lagi. `adb` yang berubah membuat server menyambung ke MuMu yang lain. `port` tidak bisa diubah selama server jalan.
 

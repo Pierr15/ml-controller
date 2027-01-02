@@ -42,7 +42,7 @@ const REJECT = {
  * #onRequest.
  *
  * Event: "connected"(ip, { name, version, via }), "disconnected"(ip, sengaja), "rejected"(ip, status, detik sampai boleh mencoba lagi),
- * "silent"(jumlah jari), "video"(menyala, alasan berhenti).
+ * "silent"(jumlah jari), "video"(menyala, alasan berhenti), "replaced"(ip lama, ip baru, lama HP sebelumnya diam dalam ms).
  */
 export class PhoneServer extends EventEmitter {
   #phone = null;
@@ -180,7 +180,10 @@ export class PhoneServer extends EventEmitter {
   }
 
   #adopt(ws, ip, about) {
-    if (this.#phone) this.#drop(this.#phone, CLOSE_REPLACED, 'diambil alih HP lain');
+    if (this.#phone) {
+      this.emit('replaced', this.#phone.ip, ip, performance.now() - this.#phone.lastSeen);
+      this.#drop(this.#phone, CLOSE_REPLACED, 'diambil alih HP lain');
+    }
 
     const phone = {
       ws,

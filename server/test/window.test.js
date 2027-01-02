@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import net from 'node:net';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -99,6 +101,25 @@ test('HP yang tersambung dilaporkan dengan nama dan versinya, lalu alasan putusn
   assert.equal((await window.next((r) => r.tersambung)).nama, null, 'aplikasi 1.4.0 tidak mengirim nama');
   old.terminate();
   assert.equal((await window.next((r) => r.tersambung === false)).sengaja, false);
+});
+
+test('putus yang tidak disengaja dicatat ke berkas yang diminta jendela', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'mlc-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'catatan-sambungan.txt');
+  const { window, port } = await openWindow({ kode: '0427', catatanSambungan: file });
+  for (let i = 0; i < 2; i++) {
+    window.reports.length = 0;
+    const phone = new WebSocket(`ws://127.0.0.1:${port}/?v=1&kode=0427`);
+    phone.on('error', () => {});
+    await window.next((r) => r.tersambung);
+    phone.terminate();
+    await window.next((r) => r.tersambung === false);
+  }
+  const lines = readFileSync(file, 'utf8').trim().split('\n').map((line) => line.slice(21));
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0], 'HP terputus dari kabel');
+  assert.match(lines[1], /^HP tersambung lagi lewat kabel setelah \d+,\d detik$/);
 });
 
 test('kode salah dilaporkan, dan sisa blokirnya ikut', async () => {

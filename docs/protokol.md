@@ -44,10 +44,19 @@ X-ML-Controller: kabel
 Kode hanya diberikan kalau semua ini terpenuhi:
 
 - permintaannya datang dari loopback. Lewat `adb reverse`, permintaan HP tiba di PC dari alamat itu, sedangkan perangkat lain di jaringan tidak bisa memakainya;
-- jembatan adb ke HP terpasang, menurut pemeriksaan terakhir. Pemeriksaannya setiap 3 detik, dan berhenti selama ada HP yang tersambung;
+- jembatan adb ke HP terpasang, menurut pemeriksaan terakhir. Pemeriksaannya setiap 3 detik, atau 0,3 detik selama setengah menit setelah HP yang lewat kabel terputus, dan berhenti selama ada HP yang tersambung;
 - ada header `X-ML-Controller`, tidak ada `Origin`, dan `Host`-nya `127.0.0.1` atau `localhost`. Ini menahan halaman web yang terbuka di PC, termasuk situs yang namanya diarahkan ke 127.0.0.1.
 
 Aplikasi lain di HP yang tercolok dan program lain di PC tetap bisa memintanya. Begitu juga aplikasi di dalam MuMu, karena sambungannya ke PC tiba dari loopback.
+
+## Kabel yang berkedip
+
+Jalur USB bisa berkedip kurang dari 0,1 detik tanpa kabelnya lepas. Jembatan `adb reverse` ikut hilang, jadi server memasangnya lagi begitu adb melihat HP-nya, dan HP mencoba menyambung tiap 0,25 detik selama semenit setelah putus, juga selagi menunggu jawaban alamat WiFi-nya.
+
+adb 37 kadang tidak membuka HP itu lagi sampai kabelnya dicolok ulang. Pada 2027-01-01 itu terjadi tiga kali dalam satu permainan, dan HP terputus 54, 64, dan 20 detik: menurut HP dan Windows USB-nya sudah tersambung, tapi adb tidak memegangnya. Server mengenalinya dengan membandingkan `adb devices` dengan antarmuka USB debugging yang masih aktif di Windows (`pnputil /enum-interfaces`). Kalau selama 2,5 detik adb tidak melihat satu pun HP yang siap padahal menurut Windows ada yang tercolok, daemon adb dijalankan ulang. MuMu ikut terputus sebentar, jadi ini hanya dilakukan kalau:
+
+- sudah pernah ada HP yang dijembatani sejak server jalan, dan tidak ada HP yang sedang tersambung;
+- belum dicoba empat kali tanpa hasil. Percobaan berikutnya menunggu 5, 15, lalu 60 detik, dan hitungannya kembali ke nol setelah HP terlihat lagi atau dicabut.
 
 ## Pesan biner
 

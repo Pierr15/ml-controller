@@ -4,6 +4,7 @@ import { encode } from 'uqr';
 import { Adb, findAdb } from './adb.js';
 import { DEFAULTS, checkConfig } from './config.js';
 import { logDelays, openController } from './controller.js';
+import { appendTo, logLinks } from './link-log.js';
 import { pairingUrl } from './network.js';
 import { isSessionCode, makeSessionCode } from './session.js';
 import { DEBUG_ADDRESS } from './usb-debugging.js';
@@ -35,7 +36,7 @@ async function main() {
   }
 }
 
-async function start({ kode, catatan, ...wanted }) {
+async function start({ kode, catatan, catatanSambungan, ...wanted }) {
   const settings = pick(wanted);
   const code = isSessionCode(kode) ? kode : makeSessionCode();
   const adb = new Adb(await findAdb(settings.adbExe).catch(() => null), settings.adb);
@@ -56,6 +57,7 @@ async function start({ kode, catatan, ...wanted }) {
   phones.on('disconnected', (_ip, clean) => report({ tipe: 'hp', tersambung: false, sengaja: clean }));
   phones.on('rejected', (_ip, status, waitSeconds) => report({ tipe: 'ditolak', status, tunggu: waitSeconds }));
   if (catatan) logDelays(phones, catatan, () => settings.videoLog);
+  if (catatanSambungan) logLinks(controller, appendTo(catatanSambungan));
 
   controller.start((found) => {
     addresses = found;

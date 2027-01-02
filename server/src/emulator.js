@@ -17,6 +17,7 @@ export class Emulator extends EventEmitter {
   #message = 'Menyambung ke MuMu';
   #abort = new AbortController();
   #loop = null;
+  #wake = null;
 
   /** Jari yang menempel di MuMu: id → slot pemberian scrcpy dan posisi terakhir. */
   #held = new Map();
@@ -45,6 +46,7 @@ export class Emulator extends EventEmitter {
 
   async stop() {
     this.#abort.abort();
+    this.#wake?.abort();
     // end() mengirim sisa pesan angkat sebelum menutup soket.
     this.#socket?.end();
     await this.#loop;
@@ -53,6 +55,11 @@ export class Emulator extends EventEmitter {
   /** Putuskan, lalu sambung lagi; dipakai setelah alamat ADB-nya diganti. */
   reconnect() {
     this.#socket?.destroy();
+  }
+
+  /** Sambung lagi sekarang, tanpa menunggu jedanya habis; dipakai setelah adb dijalankan ulang. */
+  hurry() {
+    this.#wake?.abort();
   }
 
   /** x dan y berupa pecahan layar dalam 0..65535. */
@@ -155,7 +162,9 @@ export class Emulator extends EventEmitter {
       }
       if (signal.aborted) return;
       this.#setMessage(reason);
-      await sleep(this.retryMs, undefined, { signal }).catch(() => {});
+      this.#wake = new AbortController();
+      await sleep(this.retryMs, undefined, { signal: this.#wake.signal }).catch(() => {});
+      this.#wake = null;
     }
   }
 

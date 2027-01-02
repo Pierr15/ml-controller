@@ -30,7 +30,7 @@ async function main() {
   const code = makeSessionCode();
   const adb = new Adb(await findAdb(config.adbExe), config.adb);
   const controller = await openController({ adb, code, settings: config });
-  const { emulator, phones } = controller;
+  const { emulator, phones, cable } = controller;
 
   emulator.on('status', () => {
     const { siap, lebar, tinggi, pesan } = emulator.describe();
@@ -39,6 +39,7 @@ async function main() {
   const nameOf = (ip) => (ip === DEBUG_ADDRESS ? 'USB debugging' : ip);
   phones.on('connected', (ip) => log(`HP tersambung dari ${nameOf(ip)}`));
   phones.on('disconnected', (ip) => log(`HP ${nameOf(ip)} terputus, semua sentuhan dilepas`));
+  cable.on('lost', () => log('HP masih tercolok tapi tidak terlihat adb, jadi adb dijalankan ulang'));
   phones.on('video', (on, reason, delay) => {
     if (on) {
       log('Video layar MuMu dikirim ke HP');

@@ -199,6 +199,22 @@ test('sentuhan sebelum MuMu siap dibuang, screenshot ditolak', async () => {
   await assert.rejects(emulator.screenshot(), /belum tersambung/);
 });
 
+test('hurry() memotong jeda sebelum menyambung lagi, dan tidak mengganggu yang sudah siap', async () => {
+  emulator.retryMs = 60_000;
+  adb.refuseFirst = 0;
+  adb.connectError = 'adb dijalankan ulang';
+  emulator.start();
+  await once(emulator, 'status');
+  adb.connectError = null;
+  await sleep(20);
+  assert.equal(emulator.ready, false);
+  emulator.hurry();
+  await waitReady();
+  emulator.hurry();
+  await sleep(20);
+  assert.equal(emulator.ready, true);
+});
+
 test('reconnect() menyambung lagi ke alamat ADB yang baru', async () => {
   emulator.start();
   await waitReady();

@@ -50,13 +50,13 @@ sealed class Phones
     static readonly Regex Wireless = new(@":|^emulator-|\._tcp");
 
     readonly string _adb;
-    bool _started;
 
     public Phones(string adb) => _adb = adb;
 
     public async Task<List<CablePhone>> List()
     {
-        if (!_started) _started = await Run.Quietly(_adb, TimeSpan.FromSeconds(15), "start-server");
+        // Setiap kali, karena server bisa baru saja mematikannya untuk memulihkan HP yang hilang dari adb.
+        await Run.Quietly(_adb, TimeSpan.FromSeconds(15), "start-server");
         return ParseDevices((await Run.Read(_adb, Limit, "devices", "-l")).Output);
     }
 
