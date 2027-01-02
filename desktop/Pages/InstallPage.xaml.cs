@@ -38,8 +38,11 @@ public partial class InstallPage : UserControl, IPage
     bool _asking;
     bool _removing;
 
-    /// <summary>Aplikasi lama sudah dihapus lewat halaman ini, jadi profilnya perlu diimpor lagi.</summary>
-    bool _removed;
+    /// <summary>
+    /// HP yang aplikasi lamanya dihapus lewat halaman ini, jadi profilnya perlu diimpor lagi. Tetap diingat kalau
+    /// kabelnya terputus sebelum versi barunya terpasang.
+    /// </summary>
+    string _wiped;
     Action _action;
     Action _other;
 
@@ -64,12 +67,13 @@ public partial class InstallPage : UserControl, IPage
         _timer.Stop();
         if (_installing) return;
         Forget();
+        _wiped = null;
     }
 
     /// <summary>Hasil pemasangan dan pertanyaannya hanya berlaku untuk HP yang tadi, selama halamannya terbuka.</summary>
     void Forget()
     {
-        _installed = _asking = _removed = false;
+        _installed = _asking = false;
         _problem = InstallProblem.None;
     }
 
@@ -120,14 +124,16 @@ public partial class InstallPage : UserControl, IPage
         _problem = InstallProblem.None;
         _removing = remove;
         Draw();
+        var removed = false;
         if (remove)
         {
-            _removed = await _phones.Remove(serial);
+            _wiped = serial;
+            removed = await _phones.Remove(serial);
             _removing = false;
-            if (_removed && _details != null) _details.App = null;
+            if (removed && _details != null) _details.App = null;
             Draw();
         }
-        _problem = remove && !_removed ? InstallProblem.NotRemoved : await _phones.Install(serial, Places.Apk);
+        _problem = remove && !removed ? InstallProblem.NotRemoved : await _phones.Install(serial, Places.Apk);
         _installed = _problem == InstallProblem.None;
         if (_installed)
         {
@@ -190,7 +196,8 @@ public partial class InstallPage : UserControl, IPage
             {
                 Steps.Children.Add(new StepRow(4, StepState.Failed, ProblemTitle(_problem), ProblemText(_problem)));
                 Finish(null, _problem == InstallProblem.RefusedByXiaomi ? "Xiaomi" : _details?.App == null ? "Install" : "App",
-                    _removed ? "Aplikasi lama sudah dihapus dari HP" : _problem == InstallProblem.NotRemoved ? "Versi baru belum dipasang"
+                    _problem == InstallProblem.NotRemoved ? "Versi baru belum dipasang"
+                    : _wiped == chosen.Serial && _details?.App == null ? "Aplikasi lama sudah dihapus dari HP"
                     : "Tidak ada yang berubah di HP", "Coba lagi", Install);
             }
             else if (_details == null) Finish(null, "Connect", "Membaca versi di HP", "Pasang ke HP", null);
@@ -199,7 +206,7 @@ public partial class InstallPage : UserControl, IPage
             else if (_details.App < Places.Version) Finish(null, "App", $"Di HP sekarang {_details.App}. Susunan tombol tidak akan hilang.", $"Perbarui ke {version}", Install);
             else
             {
-                if (_installed) Steps.Children.Add(new StepRow(4, StepState.Done, $"Versi {_details.App} terpasang", !_removed ? null
+                if (_installed) Steps.Children.Add(new StepRow(4, StepState.Done, $"Versi {_details.App} terpasang", _wiped != chosen.Serial ? null
                     : "Untuk mengembalikan profilnya, buka ML Controller di HP. Tekan **Atur tombol tanpa menyambung**, lalu **Lainnya**, "
                     + "**Profil**, dan **Impor**, dan pilih file ekspornya. Setelah itu ketuk profil yang mau dipakai. "
                     + "Profil Utama yang lama sekarang bernama **Utama (2)**."));

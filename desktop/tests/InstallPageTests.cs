@@ -251,6 +251,27 @@ public class InstallPageTests
     });
 
     [Theory]
+    [InlineData(Phone, true)]
+    [InlineData(OtherPhone, false)]
+    public Task HP_yang_terputus_sesudah_dihapus_tetap_diingatkan_mengimpor(string returning, bool reminded) => OnPage("1.0.0", async bench =>
+    {
+        bench.Write("penuh.txt", "");
+        await Refused(bench);
+        bench.Press(bench.Page.Action);
+        bench.Press(bench.Page.Other);
+        await bench.UntilAction("Coba lagi");
+
+        bench.Write("hp.txt", "List of devices attached\n");
+        await bench.Until(() => bench.Page.Footer.Text.StartsWith("HP belum terbaca"), "HP hilang dari halaman");
+        File.Delete(Path.Combine(bench.Folder, "penuh.txt"));
+        bench.Write("hp.txt", $"List of devices attached\n{returning} device model:CPH2579\n");
+        await bench.UntilAction("Pasang ke HP");
+        bench.Press(bench.Page.Action);
+        await bench.UntilAction("Lihat kode");
+        Assert.Equal(reminded, bench.Steps.Contains("Impor"));
+    });
+
+    [Theory]
     [InlineData("1.9.1")]
     [InlineData("1.10.0")]
     [InlineData(null)]
