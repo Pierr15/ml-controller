@@ -88,7 +88,8 @@ public class InstallPageTests
 
         public async Task Until(Func<bool> ready, string what)
         {
-            for (var i = 0; i < 200; i++)
+            // Tiga puluh detik: di GitHub Actions, menjalankan satu program saja bisa jauh lebih lama.
+            for (var i = 0; i < 600; i++)
             {
                 if (ready()) return;
                 await Task.Delay(50);
@@ -137,6 +138,7 @@ public class InstallPageTests
             apk.SetValue(null, Path.Combine(bench.Folder, "ml-controller.apk"));
 
             var session = new Session(new Preferences(Path.Combine(bench.Folder, "pengaturan.json")));
+            await session.Stop(); // jamnya menanyakan versi baru ke GitHub dan membaca MuMu di PC ini
             var adb = Path.Combine(bench.Folder, "adb.cmd").Replace(@"\", @"\\");
             session.Read(Json.Parse($$"""{ "tipe": "jalan", "kode": "4071", "port": 8765, "adb": "{{adb}}" }"""));
             bench.Page = new InstallPage(session, new Shell());
@@ -146,10 +148,26 @@ public class InstallPageTests
         finally
         {
             bench.Page?.Leave();
-            await Task.Delay(300); // adb tiruan yang terakhir masih bisa memegang berkasnya
-            Directory.Delete(bench.Folder, true);
+            await Delete(bench.Folder);
         }
     }).Task.Unwrap();
+
+    /// <summary>adb tiruan yang terakhir masih bisa berjalan di folder itu, dan Windows menolak menghapusnya selama itu.</summary>
+    static async Task Delete(string folder)
+    {
+        for (var i = 0; ; i++)
+        {
+            try
+            {
+                Directory.Delete(folder, true);
+                return;
+            }
+            catch (Exception error) when (i < 600 && error is (IOException or UnauthorizedAccessException))
+            {
+                await Task.Delay(50);
+            }
+        }
+    }
 
     static async Task Refused(Bench bench)
     {
