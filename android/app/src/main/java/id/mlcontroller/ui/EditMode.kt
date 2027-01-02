@@ -26,7 +26,6 @@ import id.mlcontroller.pad.PadBackground
 import id.mlcontroller.pad.PadControl
 import id.mlcontroller.pad.PadLayout
 import id.mlcontroller.store.ImageStore
-import java.io.IOException
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -46,6 +45,9 @@ internal class EditMode(
 
     /** True selama panel diisi dari kode, supaya isian itu tidak dianggap perubahan dari pemakai. */
     private var binding = false
+
+    /** Profil yang sedang ditata. */
+    private val profile get() = app.layouts.profiles.activeId
 
     val active get() = editor != null
     val workingCopy get() = editor?.layout
@@ -107,17 +109,20 @@ internal class EditMode(
 
     /** [working] berbeda dari [saved] kalau mode edit dipulihkan setelah prosesnya dimatikan sistem. */
     fun start(saved: PadLayout, working: PadLayout = saved) {
-        editor = LayoutEditor(saved, working)
+        val owner = LayoutEditor(saved, working)
+        editor = owner
         picturesChanged = false
+        screenshot = null
         ui.pad.editor = editor
         showSelection()
+        val profile = profile
         app.inBackground({
-            if (working === saved) app.images.dropDrafts()
+            if (working === saved) app.images.dropDrafts(profile)
             // Setelah dipulihkan, gambar yang belum disimpan masih ada dan membuangnya harus ditanyakan dulu.
-            app.images.hasDrafts to app.images.screenshot()
+            app.images.hasDrafts(profile) to app.images.screenshot()
         }) { result ->
             val (unsaved, bitmap) = result.getOrNull() ?: return@inBackground
-            if (editor == null || screenshot != null) return@inBackground
+            if (editor !== owner || screenshot != null) return@inBackground
             if (unsaved) picturesChanged = true
             useScreenshot(bitmap)
             if (detect.waitsForImage) openDetect()
@@ -128,7 +133,10 @@ internal class EditMode(
     private fun stop(result: PadLayout?) {
         hideKeyboard()
         if (detect.visible) detect.close()
-        app.inBackground({ if (result != null) app.images.keepDrafts() else app.images.dropDrafts() }) {}
+        val profile = profile
+        app.inBackground({
+            if (result != null) app.images.keepDrafts(profile) else app.images.dropDrafts(profile)
+        }) {}
         screenshot = null
         ui.targetScreen.picker.image = null
         editor = null
@@ -142,13 +150,7 @@ internal class EditMode(
 
     private fun save() {
         val layout = editor?.layout ?: return
-        try {
-            app.layouts.save(layout)
-        } catch (_: IOException) {
-            notify(R.string.save_failed)
-            return
-        }
-        stop(layout)
+        if (activity.keepProfiles(app.layouts.profiles.withLayout(layout))) stop(layout)
     }
 
     /** Gestur kembali: tutup lapisan teratas dulu, baru keluar dari mode edit. */
@@ -161,8 +163,10 @@ internal class EditMode(
         }
     }
 
+    private val hasChanges get() = editor?.changed == true || picturesChanged
+
     private fun askLeave() {
-        if (editor?.changed != true && !picturesChanged) {
+        if (!hasChanges) {
             stop(null)
             return
         }
@@ -272,10 +276,26 @@ internal class EditMode(
     private fun showMore(anchor: View) = showMenu(
         anchor, widthDp = 304,
         listOf(
+            MenuItem(R.string.profiles, R.drawable.ic_profiles, R.string.profiles_note, onPick = ::openProfiles),
             MenuItem(R.string.cancel_area, R.drawable.ic_cancel_area, R.string.cancel_area_note, onPick = ::openCancelArea),
             MenuItem(R.string.reset, R.drawable.ic_reset, R.string.reset_note, onPick = ::askReset),
         ),
     )
+
+    /** Dari sini profil bisa diekspor tanpa PC. Yang diekspor dan diganti adalah layout yang sudah disimpan. */
+    private fun openProfiles() {
+        if (!hasChanges) {
+            activity.openProfiles()
+            return
+        }
+        activity.confirm(
+            R.string.discard_question, R.string.discard, R.string.keep_editing,
+            explained = R.string.profiles_discard_explained,
+        ) {
+            activity.startEditing()
+            activity.openProfiles()
+        }
+    }
 
     private fun askReset() = activity.confirm(
         R.string.reset_question, R.string.reset_yes, R.string.no, explained = R.string.reset_explained,
@@ -290,7 +310,7 @@ internal class EditMode(
         for ((chosen, button) in kindButtons()) button.setOnClickListener {
             changeBackground { it.copy(kind = chosen) }
             showBackgroundKind(chosen)
-            if (chosen == BackgroundKind.CUSTOM && !app.images.hasCustom) pickCustom()
+            if (chosen == BackgroundKind.CUSTOM && !app.images.hasCustom(profile)) pickCustom()
         }
         capture.setOnClickListener { captureScreenshot() }
         pick.setOnClickListener { if (kindCustom.isChecked) pickCustom() else pickScreenshot() }
@@ -329,6 +349,7 @@ internal class EditMode(
         for ((each, button) in kindButtons()) button.isChecked = each == kind
         ui.backgroundPanel.imageOptions.isVisible = kind != BackgroundKind.BLACK
         ui.backgroundPanel.liveNote.isVisible = kind == BackgroundKind.LIVE
+        ui.backgroundPanel.customNote.isVisible = kind == BackgroundKind.CUSTOM && !app.images.hasCustom(profile)
         ui.backgroundPanel.capture.isVisible = kind == BackgroundKind.SCREENSHOT
         ui.backgroundPanel.pick.isVisible = kind == BackgroundKind.SCREENSHOT || kind == BackgroundKind.CUSTOM
     }
@@ -340,7 +361,7 @@ internal class EditMode(
     private fun arrangeToolbar() {
         val half = activity.resources.displayMetrics.density * PANEL_WIDTH_DP / 2
         val panel = ui.controlPanel.root
-        ui.toolbar.isVisible = true
+        ui.toolbar.isVisible = !ui.profilePanel.root.isVisible
         ui.toolbar.translationX = when {
             ui.backgroundPanel.root.isVisible -> -half
             !panel.isVisible -> 0f
@@ -519,7 +540,11 @@ internal class EditMode(
     }
 
     private fun pickCustom() = activity.pickImage { uri ->
-        store({ app.images.replaceCustom(uri) }) { reloadBackground() }
+        val profile = profile
+        store({ app.images.replaceCustom(profile, uri) }) {
+            editor?.layout?.background?.let { background -> showBackgroundKind(background.kind) }
+            reloadBackground()
+        }
     }
 
     /** Baca dan simpan gambar sebagai draf, lalu pakai kalau mode edit yang sama masih terbuka. */

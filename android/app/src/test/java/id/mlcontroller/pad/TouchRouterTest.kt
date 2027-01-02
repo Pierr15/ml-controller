@@ -160,6 +160,28 @@ class TouchRouterTest {
     }
 
     @Test
+    fun `ganti profil melepas semua jari di titik lama, lalu hanya tekanan baru yang memakai layout baru`() {
+        router.down(0, px(stick), py(stick))
+        router.down(1, px(skill), py(skill))
+        router.releaseAll()
+        // Di layout baru, tempat skill yang lama ditempati tombol dengan titik tujuan lain.
+        val moved = recall.copy(x = skill.x, y = skill.y)
+        router.configure(listOf(moved), width, height, aspect, hud, margins)
+        assertTrue(router.active.isEmpty())
+        assertEquals(listOf(Wire.UP, Wire.UP), sent.drop(2).map { it.action })
+        assertSent(2, Wire.UP, 0, stick.targetX, stick.targetY)
+        assertSent(3, Wire.UP, 1, skill.targetX, skill.targetY)
+
+        router.move(1, px(skill) + 50, py(skill))
+        router.up(1)
+        router.up(0)
+        assertEquals("jari lama tidak hidup lagi di layout baru", 4, sent.size)
+
+        router.down(1, px(moved), py(moved))
+        assertSent(4, Wire.DOWN, 1, recall.targetX, recall.targetY)
+    }
+
+    @Test
     fun `tepi tombol punya kelonggaran`() {
         assertNull(router.hit(10f, 10f))
         val radius = recall.radius * height

@@ -117,7 +117,7 @@ Kalau videonya gagal, HP memakai gambar diam dan ikon panah melingkar muncul unt
 
 Video hanya dikirim selama terlihat di HP. Suaranya tetap keluar dari PC.
 
-**Bilah kontrol.** Bilah di tengah atas berisi delay, ikon Layar ML, dan menu titik tiga untuk **Atur** dan **Putuskan**. Panah ganda di ujung kirinya menyembunyikan bilah itu menjadi gagang tipis di tepi kiri:
+**Bilah kontrol.** Bilah di tengah atas berisi delay, ikon Layar ML, dan menu titik tiga untuk **Profil**, **Atur**, dan **Putuskan**. Panah ganda di ujung kirinya menyembunyikan bilah itu menjadi gagang tipis di tepi kiri:
 
 - Ketuk gagangnya, atau tarik ke kanan, untuk membuka bilahnya. Sentuhan di tempat lain menutupnya lagi dan tetap sampai ke game.
 - Geser gagangnya naik atau turun kalau menutupi tombol, atau berebut tempat dengan panel samping bawaan HP.
@@ -136,9 +136,24 @@ Buka menu di bilah kontrol lalu tekan **Atur**, atau tekan **Atur tombol tanpa m
 - Panel di samping berisi nama, jenis, ukuran, sensitivitas, titik tujuan, dan hapus.
 - **Titik tujuan** membuka screenshot ML. Ketuk ikon yang dituju, lalu geser untuk menghaluskan. Posisi tombol di HP tidak berubah.
 - Ketuk tempat kosong untuk menutup panel dan menampilkan **Tambah**, **Deteksi**, **Latar**, dan **Lainnya**.
-- Di **Lainnya**, **Area batal** menandai letak lingkaran X di ML untuk semua tombol, dan **Layout awal** mengembalikan semua tombol.
+- Di **Lainnya**, **Profil** membuka daftar profil, **Area batal** menandai letak lingkaran X di ML untuk semua tombol, dan **Layout awal** mengembalikan semua tombol.
 - Selama mengatur, latarnya screenshot ML yang terakhir diambil atau dipilih. Latar bermain terlihat saat panel **Latar** dibuka, dan dipakai lagi setelah selesai.
 - Tidak ada yang tersimpan sebelum **Simpan** ditekan.
+
+### Profil
+
+Satu profil berisi satu susunan tombol lengkap dengan titik tujuan, area batal, dan pilihan latarnya, misalnya satu untuk hero biasa dan satu untuk hero dengan empat skill. Susunan dari versi sebelum ada profil menjadi profil **Utama**.
+
+- Saat bermain, buka menu di bilah kontrol lalu tekan **Profil**. Tanpa PC, tekan **Atur tombol tanpa menyambung** di layar awal, lalu **Lainnya** dan **Profil**.
+- Ketuk nama profil untuk memakainya. Semua sentuhan di ML dilepas dulu, jadi jempol yang masih menahan joystick perlu diangkat lalu ditekan lagi.
+- **Tambah** membuat profil dengan layout awal. Titik tiga di tiap profil berisi **Ganti nama**, **Duplikat**, **Ekspor**, dan **Hapus**. Profil terakhir tidak bisa dihapus.
+- Screenshot ML dipakai bersama oleh semua profil. Latar *Gambar sendiri* milik tiap profil.
+
+**Ekspor dan impor.** **Ekspor semua**, atau **Ekspor** di satu profil, menyimpan susunannya sebagai file JSON di tempat yang dipilih, misalnya folder Download atau Google Drive. **Impor** menambahkan isi file itu ke daftar tanpa mengubah profil yang sudah ada; nama yang sama diberi nomor. File yang rusak ditolak seluruhnya.
+
+Gambar tidak ikut diekspor. Profil dengan latar *Gambar sendiri* berlatar hitam sampai gambarnya dipilih lagi lewat **Atur**, lalu **Latar**.
+
+Menghapus aplikasi dari HP menghapus semua profil, jadi ekspor dulu kalau masih dibutuhkan.
 
 ### Mengikuti HUD ML dari screenshot
 
@@ -158,7 +173,7 @@ Yang berubah hanya titik tujuan, area batal, dan jarak geser joystick. Letak tom
 
 Tombol yang tidak dikenali bisa ditandai sendiri lewat **Titik tujuan**.
 
-Selama belum ada screenshot, yang tampil gambar skema dengan lingkaran di letak ikon bawaan. Layout awal mengikuti HUD ML 1920×1080. Ikon yang tidak punya tombol (avatar Hero Lock, chat, kamera, ikon ungu di sebelah area batal) bisa disentuh langsung di tempatnya, atau ditambah sebagai tombol. Hero dengan empat skill memakai susunan tombol yang berbeda di ML, jadi titik tujuannya perlu ditandai ulang.
+Selama belum ada screenshot, yang tampil gambar skema dengan lingkaran di letak ikon bawaan. Layout awal mengikuti HUD ML 1920×1080. Ikon yang tidak punya tombol (avatar Hero Lock, chat, kamera, ikon ungu di sebelah area batal) bisa disentuh langsung di tempatnya, atau ditambah sebagai tombol. Hero dengan empat skill memakai susunan tombol yang berbeda di ML, jadi titik tujuannya perlu ditandai ulang; buat profil sendiri untuk itu.
 
 ## Kalau bermasalah
 
@@ -253,7 +268,7 @@ Hasilnya `android\app\build\outputs\apk\release\app-release.apk`. Pasang dengan 
   & "$env:ANDROID_HOME\platform-tools\adb.exe" -d install -r app\build\outputs\apk\release\app-release.apk
   ```
 
-APK ditandatangani dengan kunci debug PC ini (`%USERPROFILE%\.android\debug.keystore`). Kalau nanti dibangun di PC lain, hapus dulu aplikasi yang lama dari HP. Layout yang tersimpan ikut terhapus.
+APK ditandatangani dengan kunci debug PC ini (`%USERPROFILE%\.android\debug.keystore`). Kalau nanti dibangun di PC lain, hapus dulu aplikasi yang lama dari HP. Semua profil ikut terhapus, jadi ekspor dulu.
 
 ### Aplikasi PC dan pemasangnya
 
@@ -278,7 +293,7 @@ server/src          index (mulai dari terminal), window (mulai dari jendela), co
                     touch-state (jari aktif), scrcpy-session, scrcpy-protocol, lifecycle, network,
                     usb-debugging (jembatan adb), session
 server/vendor       scrcpy-server 3.3.4, SHA-256 dicek setiap server dimulai
-android/app/src     link (koneksi), pad (layout dan perutean sentuhan), detect (pencari ikon HUD),
+android/app/src     link (koneksi), pad (layout, profil, dan perutean sentuhan), detect (pencari ikon HUD),
                     video (decoder), store, ui
 ```
 

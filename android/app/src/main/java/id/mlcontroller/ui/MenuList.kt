@@ -1,6 +1,7 @@
 package id.mlcontroller.ui
 
 import android.graphics.Color
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -24,8 +25,11 @@ internal class MenuItem(
     val onPick: () -> Unit,
 )
 
-/** Menu di bawah [anchor]. PopupMenu bawaan tidak bisa memuat ikon berwarna dan baris keterangan. */
-internal fun showMenu(anchor: View, widthDp: Int, items: List<MenuItem>) {
+/**
+ * Menu di bawah [anchor], rata dengan sisi [side]-nya. PopupMenu bawaan tidak bisa memuat ikon berwarna dan baris
+ * keterangan.
+ */
+internal fun showMenu(anchor: View, widthDp: Int, items: List<MenuItem>, side: Int = Gravity.START) {
     val density = anchor.resources.displayMetrics.density
     fun dp(value: Int) = (value * density).roundToInt()
 
@@ -53,5 +57,11 @@ internal fun showMenu(anchor: View, widthDp: Int, items: List<MenuItem>) {
             item.onPick()
         }
     }
-    popup.showAsDropDown(anchor, 0, dp(8))
+    // Tanpa tinggi yang pasti, menu yang tidak muat di bawah anchor dipotong, bukan digeser ke atas.
+    list.measure(
+        View.MeasureSpec.makeMeasureSpec(dp(widthDp), View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+    )
+    popup.height = list.measuredHeight
+    popup.showAsDropDown(anchor, 0, dp(8), side)
 }

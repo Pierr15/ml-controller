@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import id.mlcontroller.R
+import id.mlcontroller.pad.Profiles
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -16,7 +17,8 @@ class WrongShapeException(val width: Int, val height: Int) : IOException("bentuk
 
 /**
  * Screenshot ML dan gambar latar milik pemakai. Gambar baru disimpan sebagai draf sampai pemakai
- * menekan Simpan, sama seperti layoutnya.
+ * menekan Simpan, sama seperti layoutnya. Screenshot ML dipakai bersama; gambar latar milik satu profil, dan
+ * profil yang diimpor belum punya.
  *
  * Semua fungsi membaca berkas atau mendekode gambar, jadi panggil di luar main thread.
  */
@@ -59,24 +61,41 @@ class ImageStore(private val context: Context) {
         fun dropDraft() {
             draft.delete()
         }
+
+        /** Salinan yang terputus tidak boleh terlihat seperti gambar yang ada, jadi namanya diberikan paling akhir. */
+        fun copyTo(other: Picture) {
+            if (!saved.exists()) return
+            val temp = File(other.saved.path + ".tmp")
+            saved.copyTo(temp, overwrite = true)
+            temp.renameTo(other.saved)
+        }
+
+        fun delete() {
+            draft.delete()
+            saved.delete()
+        }
     }
 
     private val screenshot = Picture("screenshot_ml")
-    private val custom = Picture("latar_sendiri")
 
-    val hasCustom get() = custom.exists
+    /** Nama tanpa nomor berasal dari sebelum ada profil, jadi gambar lama tetap milik profil pertama. */
+    private fun customOf(profile: Int) =
+        Picture(if (profile == Profiles.FIRST_ID) "latar_sendiri" else "latar_sendiri_$profile")
+
+    fun hasCustom(profile: Int) = customOf(profile).exists
 
     /** False selama yang dipakai masih gambar bawaan aplikasi. */
     val hasScreenshot get() = screenshot.exists
 
     /** Ada gambar baru yang belum disimpan. */
-    val hasDrafts get() = screenshot.hasDraft || custom.hasDraft
+    fun hasDrafts(profile: Int) = screenshot.hasDraft || customOf(profile).hasDraft
 
     /** Screenshot terakhir yang diambil atau dipilih; kalau belum ada, gambar skema bawaan aplikasi. */
     fun screenshot(): Bitmap =
         screenshot.load() ?: decode(ImageDecoder.createSource(context.resources, R.drawable.ml_default))
 
-    fun custom(): Bitmap? = custom.load()
+    /** Null kalau profilnya tidak punya gambar, atau gambarnya tidak terbaca. */
+    fun custom(profile: Int): Bitmap? = customOf(profile).load()
 
     fun replaceScreenshot(png: ByteArray, aspect: Float? = null): Bitmap =
         screenshot.replace(ImageDecoder.createSource(ByteBuffer.wrap(png)), aspect)
@@ -84,19 +103,24 @@ class ImageStore(private val context: Context) {
     fun replaceScreenshot(uri: Uri, aspect: Float? = null): Bitmap =
         screenshot.replace(ImageDecoder.createSource(context.contentResolver, uri), aspect)
 
-    fun replaceCustom(uri: Uri): Bitmap = custom.replace(ImageDecoder.createSource(context.contentResolver, uri))
+    fun replaceCustom(profile: Int, uri: Uri): Bitmap =
+        customOf(profile).replace(ImageDecoder.createSource(context.contentResolver, uri))
+
+    fun copyCustom(from: Int, to: Int) = customOf(from).copyTo(customOf(to))
+
+    fun deleteCustom(profile: Int) = customOf(profile).delete()
 
     /** Gambar sekali pakai untuk mode Layar ML; tidak ditulis ke berkas. */
     fun read(png: ByteArray): Bitmap = decode(ImageDecoder.createSource(ByteBuffer.wrap(png)))
 
-    fun keepDrafts() {
+    fun keepDrafts(profile: Int) {
         screenshot.keepDraft()
-        custom.keepDraft()
+        customOf(profile).keepDraft()
     }
 
-    fun dropDrafts() {
+    fun dropDrafts(profile: Int) {
         screenshot.dropDraft()
-        custom.dropDraft()
+        customOf(profile).dropDraft()
     }
 
     private fun decode(source: ImageDecoder.Source): Bitmap =

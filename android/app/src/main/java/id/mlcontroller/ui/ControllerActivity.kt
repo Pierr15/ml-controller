@@ -24,12 +24,15 @@ import id.mlcontroller.pad.BackgroundKind
 import id.mlcontroller.pad.DefaultLayout
 import id.mlcontroller.pad.PadBackground
 import id.mlcontroller.pad.PadLayout
+import id.mlcontroller.pad.Profile
+import id.mlcontroller.pad.Profiles
 import id.mlcontroller.store.BarPlacement
 import id.mlcontroller.store.KeyboardChoice
 import id.mlcontroller.store.SavedAddress
 import org.json.JSONException
+import java.io.IOException
 
-/** Layar bermain: tombol di seluruh layar, bilah kontrol, dan pintu masuk ke mode edit dan Layar ML. */
+/** Layar bermain: tombol di seluruh layar, bilah kontrol, dan pintu masuk ke mode edit, profil, dan Layar ML. */
 class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listener {
     private val app get() = application as MlcApp
     private val link get() = app.link
@@ -40,9 +43,8 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
     private lateinit var live: LiveScreen
     private lateinit var bar: ControlBar
     private lateinit var typing: TypingBar
+    private lateinit var profiles: ProfilePanel
 
-    /** Null sampai pemakai menyimpan; selama itu layout awal mengikuti ukuran layar. */
-    private var saved: PadLayout? = null
     private var layout: PadLayout? = null
     var screenAspect = DEFAULT_ASPECT
         private set
@@ -105,7 +107,6 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         ui = ActivityControllerBinding.inflate(layoutInflater)
         setContentView(ui.root)
 
-        saved = app.layouts.load()
         restoredEdit = savedInstanceState?.getString(STATE_EDIT)?.let {
             try {
                 PadLayout.fromJson(it)
@@ -115,15 +116,17 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         }
 
         // Draf gambar dari mode edit yang tidak sempat ditutup, misalnya aplikasinya digeser dari layar terbaru.
-        if (restoredEdit == null) app.inBackground({ app.images.dropDrafts() }) {}
+        if (restoredEdit == null) dropDrafts()
 
         editMode = EditMode(this, ui, app)
         screenMode = ScreenMode(this, ui, app)
         live = LiveScreen(ui, link, window, ::onLiveChanged)
         bar = ControlBar(
             ui, BarPlacement(this),
-            onScreen = { useScreenMode(true) }, onEdit = { startEditing() }, onDisconnect = ::askDisconnect,
+            onScreen = { useScreenMode(true) }, onProfiles = ::openProfiles, onEdit = { startEditing() },
+            onDisconnect = ::askDisconnect,
         )
+        profiles = ProfilePanel(this, ui, app) { if (editMode.active) editMode.showSelection() }
         typing = TypingBar(ui, link, window, KeyboardChoice(this), ::arrangeBars)
         ui.type.setOnClickListener { if (typing.open) typing.close() else typing.show() }
         ui.type.setOnLongClickListener {
@@ -135,6 +138,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         ui.buttons.setOnClickListener { useScreenMode(false) }
         onBackPressedDispatcher.addCallback(this) {
             when {
+                profiles.open -> profiles.close()
                 editMode.active -> editMode.goBack()
                 typing.open -> typing.close()
                 bar.close() -> Unit
@@ -186,6 +190,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         val handled = super.dispatchTouchEvent(event)
         bar.closeIfOutside(event)
+        profiles.closeIfOutside(event)
         return handled
     }
 
@@ -194,7 +199,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
     private fun onPadSized(width: Int, height: Int) {
         // Saat layar baru berputar, ukuran pertama bisa masih potret.
         if (width <= height || editMode.active) return
-        useLayout(saved ?: DefaultLayout.create(width, height))
+        useLayout(layoutOf(app.layouts.profiles.active))
         placeScreen()
         bar.placeAside()
 
@@ -210,18 +215,68 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
         showBackground(next.background, reload = true)
     }
 
-    private fun startEditing(unfinished: PadLayout? = null) {
+    /** Tata profil yang sedang dipakai. Kalau mode edit sudah terbuka, mulai lagi dari yang tersimpan. */
+    fun startEditing(unfinished: PadLayout? = null) {
         val current = layout ?: return
         editMode.start(current, unfinished ?: current)
         arrangeBars()
     }
 
     fun onEditFinished(result: PadLayout?) {
-        if (result != null) saved = result
         arrangeBars()
         layout?.let { useLayout(result ?: it) }
         // Off berarti kodenya sudah ditolak sebelum aplikasi ini dimatikan sistem; tidak ada yang akan menyambung lagi.
         if (editOnly || link.state is LinkState.Refused || link.state == LinkState.Off) finish()
+    }
+
+    // ---- profil ----
+
+    fun openProfiles() = profiles.open()
+
+    /** Profil yang belum pernah disimpan memakai layout awal seukuran layar ini. */
+    fun layoutOf(profile: Profile): PadLayout = profile.layout ?: DefaultLayout.create(ui.pad.width, ui.pad.height)
+
+    /**
+     * Simpan [next], dan tampilkan kalau profil yang dipakai berganti. False kalau gagal disimpan; yang lama tetap
+     * berlaku. Mode edit boleh terbuka, asal tidak ada perubahan yang belum disimpan.
+     */
+    fun keepProfiles(next: Profiles): Boolean {
+        val current = app.layouts.profiles
+        val switching = next.activeId != current.activeId
+        if (switching) {
+            // Titik tujuan dan cara kerja tombolnya akan berbeda, jadi semua jari di ML dilepas dulu.
+            ui.pad.releaseTouches()
+            link.releaseTouches()
+            if (editMode.active) dropDrafts()
+        }
+        try {
+            if (next != current) app.layouts.save(next)
+        } catch (_: IOException) {
+            Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show()
+            return false
+        }
+        if (switching) showProfile()
+        return true
+    }
+
+    private fun showProfile() {
+        // Sebelum ukuran layarnya diketahui, onPadSized yang menampilkannya.
+        if (layout == null) return
+        val profile = app.layouts.profiles.active
+        useLayout(layoutOf(profile))
+        if (editMode.active) startEditing()
+        // Latarnya bisa berganti dari atau ke ML langsung, tempat mengetik bisa dipakai.
+        arrangeBars()
+        typeIfWanted()
+        val needsPicture = profile.layout?.background?.kind == BackgroundKind.CUSTOM
+        if (needsPicture && !app.images.hasCustom(profile.id)) {
+            Toast.makeText(this, R.string.picture_missing, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun dropDrafts() {
+        val profile = app.layouts.profiles.activeId
+        app.inBackground({ app.images.dropDrafts(profile) }) {}
     }
 
     private fun arrangeBars() {
@@ -305,7 +360,10 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
     private fun loadPicture(kind: BackgroundKind) {
         pictureLoading = kind
         val request = ++pictureRequest
-        app.inBackground({ if (kind == BackgroundKind.CUSTOM) app.images.custom() else app.images.screenshot() }) {
+        val profile = app.layouts.profiles.activeId
+        app.inBackground({
+            if (kind == BackgroundKind.CUSTOM) app.images.custom(profile) else app.images.screenshot()
+        }) {
             if (request != pictureRequest) return@inBackground
             pictureLoading = null
             picture = kind to it.getOrNull()

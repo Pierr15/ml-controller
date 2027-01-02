@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
 class MlcApp : Application() {
     /** Satu koneksi untuk seluruh aplikasi, supaya tetap hidup saat berpindah layar. */
     val link by lazy { PcLink(identity()) }
-    val layouts by lazy { LayoutStore(this) }
+    val layouts by lazy { LayoutStore(filesDir) }
     val images by lazy { ImageStore(this) }
     val icons by lazy { IconFinder(this) }
 

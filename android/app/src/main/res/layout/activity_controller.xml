@@ -111,6 +111,14 @@
                     android:text="@string/disconnect" />
 
                 <Button
+                    android:id="@+id/profiles"
+                    style="@style/Button.Quiet"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:drawableStart="@drawable/ic_profiles"
+                    android:text="@string/profiles" />
+
+                <Button
                     android:id="@+id/edit"
                     style="@style/Button.Quiet"
                     android:layout_width="wrap_content"
@@ -177,6 +185,14 @@
             android:contentDescription="@string/to_top"
             android:src="@drawable/ic_to_top"
             android:tooltipText="@string/to_top" />
+
+        <Button
+            android:id="@+id/side_profiles"
+            style="@style/Button.Quiet"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:drawableStart="@drawable/ic_profiles"
+            android:text="@string/profiles" />
 
         <Button
             android:id="@+id/side_edit"
@@ -413,6 +429,14 @@
     <include
         android:id="@+id/background_panel"
         layout="@layout/panel_background"
+        android:layout_width="272dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/profile_panel"
+        layout="@layout/panel_profiles"
         android:layout_width="272dp"
         android:layout_height="match_parent"
         android:layout_gravity="end"

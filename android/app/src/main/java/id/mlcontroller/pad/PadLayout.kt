@@ -141,7 +141,11 @@ data class PadLayout(
 
         private fun JSONObject.unit(key: String) = number(key, 0f..1f)
 
-        private fun JSONObject.number(key: String, range: ClosedFloatingPointRange<Float>) =
-            getDouble(key).toFloat().coerceIn(range)
+        private fun JSONObject.number(key: String, range: ClosedFloatingPointRange<Float>): Float {
+            val value = getDouble(key).toFloat()
+            // NaN lolos dari penjepitan, lalu menggagalkan penyimpanan berikutnya.
+            if (value.isNaN()) throw JSONException("bukan angka: $key")
+            return value.coerceIn(range)
+        }
     }
 }

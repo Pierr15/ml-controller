@@ -22,6 +22,7 @@ internal class ControlBar(
     private val ui: ActivityControllerBinding,
     private val placement: BarPlacement,
     onScreen: () -> Unit,
+    onProfiles: () -> Unit,
     onEdit: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
@@ -43,6 +44,8 @@ internal class ControlBar(
         }
         choose(ui.wholeScreen, onScreen)
         choose(ui.sideScreen, onScreen)
+        choose(ui.profiles, onProfiles)
+        choose(ui.sideProfiles, onProfiles)
         choose(ui.edit, onEdit)
         choose(ui.sideEdit, onEdit)
         choose(ui.disconnect, onDisconnect)

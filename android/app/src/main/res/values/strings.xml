@@ -51,6 +51,34 @@
     <string name="disconnect_question">Putuskan dari PC?</string>
     <string name="stay">Tetap di sini</string>
 
+    <!-- Profil layout -->
+    <string name="profiles">Profil</string>
+    <string name="profiles_note">Ganti, tambah, ekspor, atau impor</string>
+    <string name="profiles_close">Tutup daftar profil</string>
+    <string name="profiles_discard_explained">Daftar profil memakai layout yang sudah disimpan. Kalau perubahannya ingin dipakai, tekan Simpan dulu.</string>
+    <string name="profiles_full">Paling banyak %1$d profil. Hapus sebagian dulu.</string>
+    <string name="profile_options">Pilihan untuk %1$s</string>
+    <string name="profile_new">Nama profil baru</string>
+    <string name="profile_new_name">Profil %1$d</string>
+    <string name="profile_rename">Ganti nama</string>
+    <string name="profile_duplicate">Duplikat</string>
+    <string name="profile_export">Ekspor</string>
+    <string name="profile_export_all">Ekspor semua</string>
+    <string name="profile_import">Impor</string>
+    <string name="profile_delete_question">Hapus profil %1$s?</string>
+    <string name="profile_delete_explained">Susunan tombolnya hilang dari HP ini, juga gambar latarnya sendiri kalau ada. Ekspor dulu kalau susunannya masih ingin disimpan. Gambar tidak ikut diekspor.</string>
+    <!-- Bagian dari nama file -->
+    <string name="export_all_name">semua profil</string>
+    <string name="export_done">Ekspor selesai. Gambar latar tidak ikut.</string>
+    <string name="export_failed">Ekspor gagal. Coba simpan di folder lain.</string>
+    <string name="import_done">%1$d profil ditambahkan</string>
+    <string name="import_done_pictures">%1$d profil ditambahkan. Gambar latar tidak ikut di file. Pakai dulu profilnya, lalu pilih gambarnya lewat Atur lalu Latar.</string>
+    <string name="import_broken">File ini bukan ekspor profil ML Controller, atau isinya rusak. Tidak ada yang diimpor.</string>
+    <string name="import_newer">File ini dari ML Controller yang lebih baru. Perbarui dulu aplikasi di HP ini.</string>
+    <string name="import_unreadable">File tidak bisa dibaca. Salin dulu ke penyimpanan HP, lalu impor lagi.</string>
+    <string name="file_picker_missing">HP ini tidak punya aplikasi untuk memilih file</string>
+    <string name="picture_missing">Gambar latar profil ini tidak ada di HP. Pilih lagi lewat Atur lalu Latar.</string>
+
     <!-- Mode Layar ML -->
     <string name="whole_screen">Layar ML</string>
     <string name="buttons">Tombol</string>
@@ -107,6 +135,7 @@
     <string name="background_custom">Gambar sendiri</string>
     <string name="dim">Redup</string>
     <string name="live_note">Video muncul selama HP tersambung ke PC. Sentuhan di luar tombol mengikuti letak videonya.</string>
+    <string name="custom_note">Profil ini belum punya gambar. Tekan Pilih gambar.</string>
     <string name="capture">Ambil dari MuMu</string>
     <string name="pick_image">Pilih gambar</string>
 
