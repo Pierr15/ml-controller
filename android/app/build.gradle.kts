@@ -108,6 +108,11 @@ android {
     }
 }
 
+// Tes deteksi membaca berkas ini langsung. Tanpa disebut di sini, Gradle tidak tahu isinya berubah dan memakai hasil lama.
+tasks.withType<Test>().configureEach {
+    inputs.files("src/main/res/raw/ikon_ml.bin", "../../lokal/ml_default.jpg").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation("androidx.activity:activity-ktx:1.13.1")
     implementation("androidx.core:core-ktx:1.20.0")

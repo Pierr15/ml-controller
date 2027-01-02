@@ -329,7 +329,12 @@ android/app/src     link (koneksi), pad (layout, profil, dan perutean sentuhan),
 cd server;  npm test                          # tes server
 cd desktop; dotnet test tests                 # tes jendela PC
 cd android; .\gradlew.bat testDebugUnitTest   # tes APK
+node desktop\versi.mjs                        # versinya sama di ketiga bagian
 ```
+
+Semuanya, ditambah `lintRelease`, dijalankan GitHub Actions di setiap pull request dan setiap push ke `main` (`.github/workflows/periksa.yml`). Hasilnya hanya lulus atau gagal: tidak ada APK atau pemasang yang dibuat, dan rilis tetap dikerjakan sendiri dari PC.
+
+Tes jendela PC butuh `npm install` di folder `server` dulu, karena salah satunya menjalankan server sungguhan.
 
 Lama decode video di HP tercatat di logcat: `adb -d logcat -s MlcVideo`. Delay sampai benar-benar tampil dibaca dengan `adb -d shell dumpsys SurfaceFlinger --latency '<nama lapisan SurfaceView>'`: selisih kolom kedua dan pertama, dalam nanodetik. Lama deteksi ikon ada di `MlcDeteksi`.
 
