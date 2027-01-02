@@ -3,6 +3,7 @@ package id.mlcontroller.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
 import android.util.AttributeSet
@@ -22,12 +23,15 @@ import id.mlcontroller.pad.ScreenFrame
 import id.mlcontroller.pad.TouchRouter
 import id.mlcontroller.pad.fingerFor
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Area sentuh satu layar penuh. Tanpa [editor] untuk bermain, dengan [editor] untuk menata tombol.
+ * Area sentuh satu layar penuh. Tanpa [editor] untuk bermain, dengan [editor] untuk menata tombol. Saat bermain,
+ * tombol yang sedang ditekan digambar di [grips]; di sini hanya yang diam.
  * Saat bermain, sentuhan di luar tombol diteruskan ke titik yang sama di layar ML: di dalam [screenFrame]
  * kalau videonya sedang menjadi latar, selain itu mengikuti [HudMapping].
  */
@@ -47,12 +51,17 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     var listener: Listener? = null
     var onSized: ((width: Int, height: Int) -> Unit)? = null
 
+    var grips: GripView? = null
+
+    /** True selama HP kewalahan menampilkan gambar ML. Gerakan tombolnya lalu digambar lebih jarang. */
+    var yields: () -> Boolean = { false }
+
     var editor: LayoutEditor? = null
         set(value) {
             releaseTouches()
             field = value
             drag = null
-            invalidate()
+            redrawAll()
         }
 
     /** Tombol disembunyikan dan [screenFrame] menjadi layar ML seutuhnya. */
@@ -61,7 +70,7 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
             releaseTouches()
             field = value
             layout?.let(::configure)
-            invalidate()
+            redrawAll()
         }
 
     val screenFrame get() = ScreenFrame(width.toFloat(), height.toFloat(), screenAspect, painter.dp(SIDE_ROOM_DP))
@@ -83,7 +92,12 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         this.layout = layout
         this.screenAspect = screenAspect
         configure(layout)
+        redrawAll()
+    }
+
+    private fun redrawAll() {
         invalidate()
+        grips?.follow(this)
     }
 
     /** Lepas semua jari di MuMu. Jari yang masih menempel tidak berlaku sampai ditekan ulang. */
@@ -161,23 +175,29 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     }
 
     /**
-     * Sentuhan selalu dikirim saat itu juga. Yang ditunda hanya gambar tombolnya selama jari bergeser: menggambar ulang
-     * seluruh lapisan di atas video 90 kali per detik berebut tenaga dengan decoder, dan gambar ML jadi telat.
+     * Sentuhan dikirim saat itu juga, lalu gambarnya menyusul di giliran layar berikutnya. Selama jari hanya bergeser,
+     * tombol lain tidak berubah dan tidak digambar ulang.
      */
     private fun flush(moving: Boolean = false) {
         if (!frame.isEmpty) listener?.onTouches(frame.take())
-        if (!moving) {
-            invalidate()
-        } else if (!redrawQueued) {
-            redrawQueued = true
-            postDelayed(redraw, MOVE_REDRAW_MS)
+        when {
+            !moving -> redrawAll()
+            !yields() -> grips?.follow(this)
+            else -> {
+                // Yang digambar nanti adalah letak jari saat itu, jadi luasnya harus ikut sampai gilirannya tiba.
+                if (grips?.waiting == true) grips?.follow(this)
+                if (!redrawQueued) {
+                    redrawQueued = true
+                    postDelayed(redraw, YIELDING_REDRAW_MS)
+                }
+            }
         }
     }
 
     private var redrawQueued = false
     private val redraw = Runnable {
         redrawQueued = false
-        invalidate()
+        grips?.follow(this)
     }
 
     // ---- menata ----
@@ -309,29 +329,67 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
     override fun onDraw(canvas: Canvas) {
         val editor = editor
-        val layout = editor?.layout ?: layout ?: return
+        if (editor != null) {
+            drawEditor(canvas, editor)
+            return
+        }
+        if (wholeScreen) return
+        for (control in layout?.controls.orEmpty()) if (router.gripOf(control) == null) drawIdle(canvas, control)
+    }
 
-        if (!wholeScreen) drawControls(canvas, layout, editor)
+    private fun drawIdle(canvas: Canvas, control: PadControl) =
+        painter.draw(canvas, control, centerX(control), centerY(control), radiusOf(control), push = null)
 
+    /** Isi [grips], dalam koordinat view ini. */
+    internal fun drawGrips(canvas: Canvas) {
+        val layout = layout ?: return
+        for (grip in router.active) if (grip is TouchRouter.ButtonGrip) {
+            val (x, y) = placeOf(grip)
+            painter.draw(canvas, grip.control, x, y, radiusOf(grip.control), pushOf(grip))
+        }
         for (grip in router.active) {
             when (grip) {
                 is TouchRouter.ScreenGrip -> painter.drawTouch(canvas, grip.x, grip.y)
-                is TouchRouter.ButtonGrip -> drawCancelOf(canvas, grip, layout)
+                is TouchRouter.ButtonGrip -> if (showsCancel(grip)) drawCancelOf(canvas, grip, layout)
             }
         }
     }
 
-    private fun drawControls(canvas: Canvas, layout: PadLayout, editor: LayoutEditor?) {
-        for (control in layout.controls) {
-            val grip = if (editor == null) router.gripOf(control) else null
-            // Joystick pindah ke tempat jari mendarat, sama seperti joystick bawaan ML.
-            val floating = grip?.takeIf { control.kind == ControlKind.JOYSTICK }
-            val x = floating?.startX ?: centerX(control)
-            val y = floating?.startY ?: centerY(control)
-            painter.draw(canvas, control, x, y, radiusOf(control), grip?.let(::pushOf))
+    /** Kotak terkecil yang memuat semua yang digambar [drawGrips]; kosong kalau tidak ada jari. */
+    internal fun gripArea(into: Rect) {
+        into.setEmpty()
+        val layout = layout ?: return
+        for (grip in router.active) {
+            when (grip) {
+                is TouchRouter.ScreenGrip -> into.add(grip.x, grip.y, painter.touchReach)
+                is TouchRouter.ButtonGrip -> {
+                    val (x, y) = placeOf(grip)
+                    into.add(x, y, painter.pressedReach(grip.control, radiusOf(grip.control)))
+                    if (showsCancel(grip)) {
+                        val (cancelX, cancelY) = router.fingerFor(grip, layout.cancel.x, layout.cancel.y)
+                        into.add(cancelX, cancelY, cancelRadius(grip, layout))
+                    }
+                }
+            }
         }
+        if (!into.intersect(0, 0, width, height)) into.setEmpty()
+    }
 
-        val selected = editor?.selected
+    private fun Rect.add(x: Float, y: Float, reach: Float) = union(
+        floor(x - reach).toInt(), floor(y - reach).toInt(), ceil(x + reach).toInt(), ceil(y + reach).toInt(),
+    )
+
+    /** Joystick pindah ke tempat jari mendarat, sama seperti joystick bawaan ML. */
+    private fun placeOf(grip: TouchRouter.ButtonGrip): Pair<Float, Float> {
+        val control = grip.control
+        return if (control.kind == ControlKind.JOYSTICK) Pair(grip.startX, grip.startY) else Pair(centerX(control), centerY(control))
+    }
+
+    private fun drawEditor(canvas: Canvas, editor: LayoutEditor) {
+        val layout = editor.layout
+        for (control in layout.controls) drawIdle(canvas, control)
+
+        val selected = editor.selected
         if (selected != null) {
             if (selected.kind == ControlKind.DRAG) {
                 val (x, y) = cancelPoint(selected, layout)
@@ -342,11 +400,16 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         }
     }
 
+    /** Baru muncul setelah jari benar-benar bergeser, supaya tidak berkedip pada tap biasa. */
+    private fun showsCancel(grip: TouchRouter.ButtonGrip) =
+        grip.control.kind == ControlKind.DRAG && distanceOf(grip) >= painter.dp(CANCEL_AFTER_DP)
+
+    private fun cancelRadius(grip: TouchRouter.ButtonGrip, layout: PadLayout) =
+        layout.cancel.radius * height / grip.control.sensitivity
+
     private fun drawCancelOf(canvas: Canvas, grip: TouchRouter.ButtonGrip, layout: PadLayout) {
-        // Baru muncul setelah jari benar-benar bergeser, supaya tidak berkedip pada tap biasa.
-        if (grip.control.kind != ControlKind.DRAG || distanceOf(grip) < painter.dp(CANCEL_AFTER_DP)) return
         val (x, y) = router.fingerFor(grip, layout.cancel.x, layout.cancel.y)
-        val radius = layout.cancel.radius * height / grip.control.sensitivity
+        val radius = cancelRadius(grip, layout)
         painter.drawCancel(canvas, x, y, radius, armed = hypot(grip.x - x, grip.y - y) <= radius)
     }
 
@@ -371,7 +434,7 @@ class PadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
         private const val TAG = "MlcTouch"
         private const val SLOW_PRESS_MS = 30
-        private const val MOVE_REDRAW_MS = 33L
+        private const val YIELDING_REDRAW_MS = 33L
         private const val HIT_MARGIN_DP = 12f
         private const val EDGE_DP = 28f
         private const val SIDE_ROOM_DP = 60f

@@ -121,7 +121,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
 
         editMode = EditMode(this, ui, app)
         screenMode = ScreenMode(this, ui, app)
-        live = LiveScreen(ui, link, window, ::onLiveChanged)
+        live = LiveScreen(ui, link, ::onLiveChanged)
         bar = ControlBar(
             ui, BarPlacement(this),
             onScreen = { useScreenMode(true) }, onProfiles = ::openProfiles, onEdit = { startEditing() },
@@ -135,6 +135,8 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
             true
         }
         ui.pad.listener = this
+        ui.pad.grips = ui.grips
+        ui.pad.yields = { live.strained }
         ui.pad.onSized = { width, height -> ui.pad.post { onPadSized(width, height) } }
         ui.buttons.setOnClickListener { useScreenMode(false) }
         onBackPressedDispatcher.addCallback(this) {
@@ -151,6 +153,7 @@ class ControllerActivity : ComponentActivity(), PcLink.Listener, PadView.Listene
 
     override fun onStart() {
         super.onStart()
+        window.useFastestScreen()
         link.listener = this
         if (!editOnly) link.resume(SavedAddress(this).load())
         wifiLock?.acquire()

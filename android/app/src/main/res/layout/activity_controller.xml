@@ -29,6 +29,13 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- Tombol yang sedang ditekan. Letak dan luasnya mengikuti jari, dan sentuhannya diteruskan ke PadView di bawahnya. -->
+    <id.mlcontroller.ui.GripView
+        android:id="@+id/grips"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
     <!-- Bermain: bilah di tengah atas, atau gagang di tepi kiri kalau disembunyikan. Semuanya diatur ControlBar.
          Bilahnya menelan sentuhan supaya jari yang meleset dari ikon tidak diteruskan ke ML. -->
     <LinearLayout

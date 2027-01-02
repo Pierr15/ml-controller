@@ -42,6 +42,11 @@ class VideoDecoder(
     private var lastStampUs = 0L
     private var shownAt = 0L
 
+    private val strain = Strain()
+
+    /** HP sedang kewalahan, atau baru saja. Yang lain sebaiknya mengalah supaya decodernya kebagian tenaga. */
+    val strained get() = strain.active(System.nanoTime())
+
     private var codec: MediaCodec? = null
     private var config: ByteArray? = null
     private var shown = false
@@ -156,6 +161,7 @@ class VideoDecoder(
         val show = decoding.size + queue.size <= MAX_BEHIND || now - shownAt > LONGEST_SKIP_NANOS
         codec.releaseOutputBuffer(index, show)
         if (sent != null) lateFrames.add(now, now - stampUs * 1000, sent.waited, sent.bytes, show)?.let(::logLate)
+        strain.add(now, now - stampUs * 1000)
         if (!show) return
         timing.shown(now, stampUs, sinceLast = if (shownAt == 0L) 0L else now - shownAt)
         shownAt = now
