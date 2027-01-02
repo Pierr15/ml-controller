@@ -259,7 +259,7 @@ cd android
 .\gradlew.bat assembleRelease
 ```
 
-APK rilis hanya bisa dibuat setelah [kunci tanda tangannya](#kunci-tanda-tangan) disiapkan. Untuk mencoba kodenya saja, pakai `assembleDebug`, yang memakai kunci debug PC ini dan tidak butuh persiapan.
+APK rilis hanya bisa dibuat setelah [kunci tanda tangannya](#kunci-tanda-tangan) disiapkan. Untuk mencoba kodenya saja, pakai `assembleDebug`, yang memakai kunci debug PC ini dan tidak butuh persiapan. HP yang sudah memakai versi berkunci baru menolak APK debug itu, jadi di sana pakai APK rilis.
 
 Pembuatannya gagal kalau ada kode yang memakai fungsi Android yang lebih baru dari Android 9 tanpa cadangan.
 
@@ -274,7 +274,7 @@ Hasilnya `android\app\build\outputs\apk\release\app-release.apk`. Pasang dengan 
 
 ### Kunci tanda tangan
 
-Android hanya mau memperbarui aplikasi dengan APK yang ditandatangani kunci yang sama. Kalau kuncinya hilang, semua pemakai harus menghapus aplikasinya dulu, jadi simpan cadangannya di luar PC ini.
+Android hanya mau memperbarui aplikasi dengan APK yang ditandatangani kunci yang sama, atau kunci penerusnya. Kalau kunci atau passwordnya hilang, semua pemakai harus menghapus aplikasinya dulu. Simpan cadangan keduanya di luar PC ini, di tempat yang terpisah.
 
 Buat kuncinya sekali saja. `keytool` akan menanyakan password, yang tidak terlihat selama diketik:
 
@@ -294,9 +294,17 @@ password=...
 
 Tiap baris bisa diganti variabel lingkungan: `MLC_KEYSTORE`, `MLC_KEY_ALIAS`, dan `MLC_KEYSTORE_PASSWORD`. Kalau dua-duanya ada, variabel lingkungan yang dipakai.
 
-Tanpa kunci yang lengkap, `assembleRelease` berhenti di awal dan menyebut apa yang kurang. Kunci debug tidak pernah dipakai sebagai gantinya. Tes dan `lintRelease` tetap bisa dijalankan.
+Terakhir, buat silsilah kuncinya, juga sekali saja. Isinya pernyataan dari kunci debug PC ini, yang menandatangani semua rilis sampai 1.9.1, bahwa kunci baru adalah penerusnya. Berkat itu HP menerima versi baru sebagai pembaruan biasa. Jalankan dari folder `android`. Yang ditanyakan password kunci baru:
 
-Sampai 1.9.1, APK rilis memakai kunci debug. Urutan berpindah ke kunci baru ada di [docs/ganti-kunci.md](docs/ganti-kunci.md).
+```powershell
+& "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat" rotate --out silsilah-kunci.bin --old-signer --ks "$env:USERPROFILE\.android\debug.keystore" --ks-pass pass:android --new-signer --ks "$env:USERPROFILE\ml-controller-rilis.jks"
+```
+
+Commit `silsilah-kunci.bin` ke repo. Isinya hanya sertifikat, sama dengan yang ikut di setiap APK, dan tidak bisa dipakai untuk menandatangani.
+
+Tanpa kunci dan silsilah yang benar, `assembleRelease` berhenti di awal dan menyebut apa yang kurang. Kunci debug tidak pernah dipakai sebagai gantinya. Tes dan `lintRelease` tetap bisa dijalankan.
+
+Urutan berpindah ke kunci baru ada di [docs/ganti-kunci.md](docs/ganti-kunci.md).
 
 ### Aplikasi PC dan pemasangnya
 

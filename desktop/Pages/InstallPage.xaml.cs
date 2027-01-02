@@ -218,8 +218,8 @@ public partial class InstallPage : UserControl, IPage
     }
 
     /// <summary>
-    /// Android menolak menimpa aplikasi yang ditandatangani kunci lain. Jalan satu-satunya menghapus yang lama, dan
-    /// itu ikut menghapus semua profil, jadi yang pertama disebut adalah cara menyelamatkannya.
+    /// Android menolak menimpa aplikasi yang kuncinya tidak ada di silsilah kunci APK baru. Jalan satu-satunya menghapus
+    /// yang lama, dan itu ikut menghapus semua profil, jadi yang pertama disebut adalah cara menyelamatkannya.
     /// </summary>
     void DrawOtherSignature()
     {

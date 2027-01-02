@@ -2,22 +2,25 @@
 
 Sampai 1.9.1, APK rilis ditandatangani dengan kunci debug PC pembuatnya. Mulai 2.0.0 dipakai kunci rilis sendiri.
 
-Android tidak mengizinkan APK dengan kunci lain menimpa yang sudah terpasang. Aplikasi lama harus dihapus dulu, dan itu ikut menghapus semua profil. Karena itu **versi yang bisa mengekspor dirilis dan dipakai lebih dulu**, baru versi dengan kunci baru.
+Biasanya Android tidak mengizinkan APK dengan kunci lain menimpa yang sudah terpasang. Karena itu APK 2.0.0 membawa **silsilah kunci**, yaitu pernyataan dari kunci lama bahwa kunci baru adalah penerusnya. HP lalu menerimanya sebagai pembaruan biasa, dan semua profil tetap ada. Android mengenal silsilah kunci sejak Android 9, versi terendah yang didukung aplikasi ini.
 
 ## Urutannya
 
-1. **Rilis 1.9.1 dengan kunci lama.** Sudah, pada 2 Januari 2027. Isinya termasuk profil layout serta ekspor dan impor. Kalau masih perlu perbaikan dengan kunci lama, rilis sebelum kunci baru digabung ke `main`, karena setelah itu kunci debug tidak dipakai lagi.
-2. **Pakai dulu.** Perbarui HP ke 1.9.1, ekspor semua profil, lalu coba impor file itu sekali. Beri waktu supaya pemakai lain juga sempat memperbarui dan mengekspor.
-3. **Buat dan cadangkan kunci baru.** Caranya di README, bagian "Kunci tanda tangan".
-4. **Gabungkan kunci baru ke `main`, lalu rilis 2.0.0.**
+1. **Rilis 1.9.1 dengan kunci lama.** Sudah, pada 2 Januari 2027. Kalau masih perlu perbaikan dengan kunci lama, rilis sebelum kunci baru digabung ke `main`, karena setelah itu kunci debug tidak dipakai lagi.
+2. **Ekspor semua profil** di 1.9.1 sebagai cadangan.
+3. **Buat kunci baru dan silsilahnya.** Caranya di README, bagian "Kunci tanda tangan". Cadangkan kunci baru beserta passwordnya, dan juga `%USERPROFILE%\.android\debug.keystore`, karena silsilahnya hanya bisa dibuat dengan kunci lama itu.
+4. **Coba di HP sendiri.** Jalankan `assembleRelease`, [periksa kunci APK-nya](#memeriksa-kunci-sebuah-apk), lalu pasang di atas 1.9.1. Tanpa pemeriksaan itu, APK lama yang masih tersisa bisa terpasang dan terlihat berhasil. Pastikan semua profil masih ada.
+5. **Gabungkan kunci baru ke `main`, lalu rilis 2.0.0.**
 
-Nomor 2.0.0 hanya usulan, dan boleh diganti. Nomor 1.9.1 ikut tertulis di aplikasi PC (`Phones.ExportSince`), karena itu rilis pertama yang bisa mengekspor.
+Nomor 2.0.0 hanya usulan, dan boleh diganti.
 
-Jangan hapus rilis 1.9.1 dari GitHub. Pemakai yang melompat dari 1.8.0 ke 2.0.0 diarahkan ke sana untuk mengekspor.
+Setelah sebuah HP memakai kunci baru, HP itu menolak semua APK berkunci lama, termasuk hasil `assembleDebug`. Jangan pula memasang APK dengan kunci percobaan ke HP yang dipakai sungguhan, karena HP itu akan menolak kunci yang asli.
 
-## Yang dilihat pemakai saat memperbarui ke 2.0.0
+Yang sudah dicoba, dengan kunci percobaan di emulator: 1.8.1 di Android 9 dan 1.9.1 di Android 10, keduanya ditimpa tanpa kehilangan susunan tombol. Android 11 ke atas mendukungnya [menurut dokumentasinya](https://source.android.com/docs/security/features/apksigning/v3), tapi belum dicoba, begitu juga HP asli.
 
-Di halaman **Pasang ke HP**, tombol **Perbarui** ditolak Android, dan HP belum berubah. Halaman itu lalu menjelaskan:
+## Kalau HP tetap menolak
+
+Halaman **Pasang ke HP** punya jalan cadangan. HP belum berubah saat pembaruannya ditolak, dan petunjuknya tergantung versi yang terpasang:
 
 | Versi di HP | Petunjuknya |
 |---|---|
@@ -26,10 +29,14 @@ Di halaman **Pasang ke HP**, tombol **Perbarui** ditolak Android, dan HP belum b
 
 **Hapus aplikasi lama** masih bertanya sekali lagi sebelum menghapus. Setelah versi baru terpasang, halaman itu mengingatkan cara mengimpor.
 
+1.9.1 adalah rilis pertama yang bisa mengekspor, dan nomornya tertulis di aplikasi PC (`Phones.ExportSince`). Jangan hapus rilis itu dari GitHub.
+
 ## Memeriksa kunci sebuah APK
 
+Dari folder `android`:
+
 ```powershell
-& "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat" verify --print-certs app\build\outputs\apk\release\app-release.apk
+& "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat" lineage --in app\build\outputs\apk\release\app-release.apk --print-certs
 ```
 
-Kunci debug bertuliskan `CN=Android Debug`. Kunci rilis bertuliskan `CN=ML Controller`.
+Yang pertama harus `CN=Android Debug`, dan yang terakhir `CN=ML Controller`. APK sampai 1.9.1 belum punya silsilah, jadi perintah itu berakhir dengan pesan kesalahan.
